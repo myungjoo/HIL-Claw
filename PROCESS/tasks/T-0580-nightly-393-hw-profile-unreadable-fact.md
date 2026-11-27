@@ -2,7 +2,7 @@
 id: T-0580
 title: Nightly failure issue #393 (prepare/hw_profile) — judge the cause of report 20261127T185311Z and fix a code defect behind it, or return BLOCKED nightly-environment
 phase: P3
-status: IN_PROGRESS
+status: BLOCKED
 commitMode: code
 coversReq: ["nightly #393 20261127T185311Z", D17, D24, "PLAN P2-10"]
 dependsOn: []
@@ -12,7 +12,7 @@ touchesFiles:
   - tests/test_nightly.py
   - tests/test_standin_profile.py
 estimatedSize: {loc: 60, files: 2}
-hq: []
+hq: [HQ-0106]
 ---
 ## Why
 
@@ -62,3 +62,20 @@ What the planner found in the code (to be confirmed by the executor, not taken a
 ## Follow-ups
 
 ## Result
+
+**Outcome: BLOCKED `nightly-environment` (HQ-0106).** Nothing landed (no branch, commit or PR); issue #393 was not commented on or closed.
+
+**Report (filtered read, NIGHTLY §3).** One accepted report: `nightly-report: 20261127T185311Z`, signature `prepare/hw_profile`, cause `environment`, commit `d1836d48`, run id `None`, detail `UnreadableFactError`. Landed tasks for #393: 0 (§7 cap not reached).
+
+**Facts `local_record` reads, in order:** kernel name (`os.uname`); `toolchain.clang` via `docker run <image> clang --version` (`standin_container.run_in_container`, 60 s timeout; non-zero status, timeout or start failure → `UnreadableFactError`); `host.cpu` from `/proc/cpuinfo` `model name` (lscpu fallback only if missing); `host.os` from `/etc/os-release`. `nightly._profile` keeps only the exception class name, so the report cannot name the fact.
+
+**Diff judgement (`d40d1d78`..`d1836d48`).** `standin_profile.py` was refactored and gained the ADR-0205 lscpu fallback; for a host with a `model name` line the facts and order are unchanged. `run_in_container` gained `gpus=False` (no option by default). `nightly.py` unchanged. Decisive: the nightly passed at the same commit `d1836d48` on 20261122T180425Z through 20261126T180411Z (five firings), so this is not a code defect.
+
+**Read-only evidence (2026-11-27 19:22–20:05 UTC; may differ from the firing at 18:53 UTC).**
+- WSL `Ubuntu` (v2) was `Stopped` at start; the first `wsl.exe` call took about 12 minutes; the VM rebooted again during the check; `journalctl --list-boots` shows repeated short boots.
+- Firing folder mtimes put the failure about 0.22 s after the firing began, ruling out the 60 s timeout and pointing to `docker run` failing at once. In the boot starting 03:54:20 KST, `dockerd` opened its API at 03:54:21 KST, after the firing's file times (supporting evidence only; the VM clock may have been corrected at boot).
+- Now: `docker info` answers (server 29.1.3), `docker`/`containerd` enabled, stand-in image `hilclaw-standin:local` present; `uname`, `model name` and `/etc/os-release` all readable — leaving `toolchain.clang` as the failed fact.
+- One diagnostic `local_record("external", timeout_s=60, image="hilclaw-standin:local")` call got no answer from `wsl.exe` within 290 s; no leftover container or process; the exception message was not obtained.
+- Inference (not proven): the routine's `wsl.exe` cold-started the VM and `python -m hilclaw.nightly` ran before `dockerd` answered.
+
+**Storage.** `${TMPDIR}/hilclaw-driver/T-0580/` removed with `rm -r`. No image built or pulled, nothing installed; Docker, the nightly clone, the routine and the firing base were not changed. No runtime acceptance items.
