@@ -490,8 +490,16 @@ def _make_data_root(env, data):
 def _profile(profile, image):
     try:
         return local_profile(image, profile)
+    except standin_profile.UnreadableFactError as e:
+        raise _Stop(ENVIRONMENT, "prepare/hw_profile", _fact_detail(e)) from e
     except PROFILE_FAILURES as e:
         raise _Stop(ENVIRONMENT, "prepare/hw_profile", type(e).__name__) from e
+
+
+def _fact_detail(error):
+    message = " ".join(str(error).splitlines()).strip()
+    name = type(error).__name__
+    return f"{name}: {message}"[:TAIL_WIDTH] if message else name
 
 
 def _check_openmp(openmp, image):
