@@ -21,6 +21,7 @@ from hilclaw.layout import (
     hw_profile_dir,
     hw_profile_record,
     hypothesis_record,
+    llm_eval_file,
     op_signature_dir,
     op_signature_file,
     role_dir,
@@ -583,6 +584,7 @@ def test_module_defines_no_reader_writer_or_entry_point():
         "hw_profile_dir",
         "hw_profile_record",
         "hypothesis_record",
+        "llm_eval_file",
         "op_signature_dir",
         "op_signature_file",
         "role_dir",
@@ -765,3 +767,13 @@ def test_build_log_file_admits_the_v3_run_values(step):
 def test_an_unknown_step_beside_the_v3_values_is_rejected(step):
     with pytest.raises(InvalidPathValueError, match=r"^step: must be one of "):
         build_log_file(ROOT, RUN, 7, 3, 2, step, 1)
+
+
+def test_llm_eval_file_is_in_the_key_directory():
+    assert rel(llm_eval_file(ROOT, HW)) == f"db/{HW}/llm_eval.ndjson"
+
+
+@pytest.mark.parametrize("name", BAD_KEY_NAMES)
+def test_llm_eval_file_rejects_an_invalid_hw_profile_key(name):
+    with pytest.raises(InvalidPathValueError, match=r"^hw_profile_key: must be "):
+        llm_eval_file(ROOT, name)
