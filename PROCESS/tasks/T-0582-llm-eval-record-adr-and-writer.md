@@ -2,7 +2,7 @@
 id: T-0582
 title: PLAN P3-12 (3) — ADR-0206 slice 3, apply HQ-0102 and HQ-0103: a §9 ADR records the owner's answers and the writing rules of the LLM evaluation record `db/<hw_profile_key>/llm_eval.ndjson`, the registers are updated, and the record's validator, line builder and append-and-commit writer land (no command yet)
 phase: P3
-status: IN_PROGRESS
+status: DONE
 commitMode: code
 coversReq: ["PLAN P3-12", "ADR-0206", "HQ-0102", "HQ-0103", "HQ-0096", FR-19, FR-13, NFR-2, NFR-7, OD-33, OD-31, OD-32]
 dependsOn: []
@@ -114,3 +114,15 @@ Follow the existing records and code (ADR-0006/`hilclaw.events` for an ndjson fi
 ## Follow-ups
 
 ## Result
+
+PR #395 squash-merged as `6e9fa8d4`; branch deleted. Review: 2 rounds (round 1 Request changes — autocrlf `HEAD` check, member order in `append`, `BAD_RAW` cases naming the refusing member, owner answer date; round 2 Approve, one doc nit fixed under D20). CI green (Python 3.11/3.14, coverage, C, sh, test presence). Not BLOCKED.
+
+- Language: Python, like the data-plane file modules (`events`, `key_records`, `run_commit`) whose helpers it reuses; standard library only.
+- Landed: ADR-0209 (new), ADR-0206 Status pointer, Requirements FR-19 / OD-31·32·33 rows, OpenDecisionProposals OD-31 ⑥⑨, OD-32 ④, OD-33 ①⑤⑥, StandardScenarios S12 steps 4–5 and recheck line (no verdict changed); `hilclaw/llm_eval_record.py` (new), `hilclaw.layout.llm_eval_file`.
+- Public API for T-0583: `build_line(...)`, `append(data_root, hw_profile, line) -> commit id`, `model_identity(directory)`, `validate(line)`, `read(data_root, hw_profile_key) -> Record(lines, refused, torn_tail)`, `layout.llm_eval_file(data_root, hw_profile_key)` (details in ADR-0209 §1.2–1.4).
+- D21 edit: `tests/test_layout.py::test_module_defines_no_reader_writer_or_entry_point` (public-name set gains `llm_eval_file`), listed in the PR body.
+- Tests: `tests/test_llm_eval_record.py`, 170 tests; 100 % line/branch coverage for `llm_eval_record.py` and `layout.py`.
+- Size (D30): ~870 non-test lines (module 728, ADR 114); no natural split — the ADR is this code's record and the command is T-0583.
+- §9 notice: https://github.com/myungjoo/HIL-Claw/issues/5#issuecomment-7460400248
+- HQ: none. Runtime acceptance items: none new (ADR-0206 slice-4 item stays with T-0583). Follow-ups: none.
+- Storage: task directory removed; no images, no installs.
