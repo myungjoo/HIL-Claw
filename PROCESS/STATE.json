@@ -1029,7 +1029,9 @@
       "reason": "owner-decision",
       "question": "(OD-33 ⑤; PLAN P3-12; 형식은 [ADR-0206](ARCHITECTURE/decisions/ADR-0206-od33-llm-level-evaluation.md) 결정 3·6.2. HQ-A와 함께 답해도 된다) [쟁점] LLM 수준 지표는 프롬프트 길이 S와 생성 길이 G에 달려, S·G가 다른 평가의 수치는 비교할 수 없다. 반복 횟수 R은 중앙값이 한 run이 되도록 홀수다(ADR-0206 결정 3). [선택지] (a) 평가마다 사용자의 값 — S는 프롬프트에서, G는 `model_check`의 `n`, R(홀수), 모두 기본값 없음, record에 적고 S·G가 다른 평가의 수치는 비교하지 않음 (b) 오너가 고정 — 평가용 프롬프트 문장 하나, 또는 S·G 값과 홀수 R을 지정하고 모든 평가가 그것을 씀 (c) 그 밖. 실행자의 권고(결정 아님): (a) — `model_check`의 \"모든 값은 사용자의 것\"과 같은 모양이고, 비교 가능성은 record의 S·G로 지킨다. [막히는 것] ADR-0206 결정 7 slice 4의 명령 문서 형식((b)이면 고정값을 넣음). [막히지 않는 것] slice 1·2, HQ-A에 달린 slice 3, P3-16, 오너의 P2-15 확인(RA-0056), 그 밖의 P3 항목과 task.",
       "askedAt": "2026-11-14T09:23:28Z",
-      "issueComment": null
+      "issueComment": null,
+      "resolvedAt": "2026-12-06T13:11:49Z",
+      "decision": "(a) 평가마다 사용자의 값 — S는 프롬프트에서, G는 `model_check`의 `n`, R(홀수), 모두 기본값 없음, record에 적고 S·G가 다른 평가의 수치는 비교하지 않는다. 오너(채팅, 2026-12-06): \"HQ-103: 평가마다 변동 가능 (a)\"."
     },
     {
       "id": "HQ-0104",
@@ -1057,7 +1059,9 @@
       "reason": "nightly-environment",
       "question": "쟁점: nightly #393(보고 20261127T185311Z, signature prepare/hw_profile, cause environment, detail UnreadableFactError)은 코드 결함이 아니라 nightly 머신의 환경 원인으로 판단된다(T-0580). 근거: 같은 커밋 d1836d48이 11-22~11-26 5회 연속 통과; 실패는 발화 시작 약 0.22초 뒤(60초 제한·느린 컨테이너 시작이 아니라 docker run의 즉시 실패); 점검 시점 WSL은 Stopped였고 첫 wsl.exe 응답에 약 12분, 점검 중에도 VM 재부팅, journal에 짧은 부팅 반복; 11-28 03:54:20 KST 부팅의 dockerd API 개시(03:54:21)가 발화 파일 시각(03:53:11)보다 뒤(보조 증거). 지금은 Docker 응답·stand-in 이미지 hilclaw-standin:local 존재·나머지 사실 모두 읽힘 → 실패한 사실은 toolchain.clang(docker run)으로 추정. 보고에 예외 메시지가 없어 확정은 못 함.\n필요한 머신 조치: nightly 루틴이 WSL을 콜드 부팅한 직후 Docker 데몬 준비 전에 진입점이 시작되지 않게 한다 — nightly 시각 전후 WSL VM 유지(.wslconfig vmIdleTimeout 등) 또는 nightly-fire.sh에서 docker info 성공까지 대기. WSL 콜드 부팅이 십수 분 걸리고 VM이 반복 재부팅되는 원인 점검도 필요해 보인다.\n선택지: (a) 오너가 머신을 고치고 T-0580을 다시 하지 않는 답으로 DONE으로 닫는다; #393은 다음 통과 nightly가 닫는다. (b) (a)에 더해 드라이버가 _profile이 UnreadableFactError의 메시지를 보고 detail에 넣는 코드 task를 만든다(재발 시 어느 사실인지 이름함). (c) 오너가 직접 본다. 진입점에 Docker 준비 대기를 넣거나 PROFILE_TIMEOUT_S·원인 체계를 바꾸는 것은 이 task 범위 밖(오너 결정).\n답이 없는 동안: T-0580만 막힌다. P3-12는 여전히 HQ-0102/HQ-0103 대기이며, 다른 일은 막히지 않는다.",
       "askedAt": "2026-11-27T20:06:30Z",
-      "issueComment": null
+      "issueComment": null,
+      "resolvedAt": "2026-12-06T13:11:49Z",
+      "decision": "(b) 오너가 머신을 고치고 T-0580은 다시 하지 않는다(`DONE`, NIGHTLY §7); 그에 더해 드라이버가 `_profile`이 `UnreadableFactError`의 메시지를 보고 `detail`에 넣는 코드 task를 만든다(재발 시 어느 사실인지 이름함). 오너(채팅, 2026-12-06): \"HQ-0106: (b)\". 통합자 관찰(오너의 말이 아님; 2026-12-06에 확인): #393은 2026-12-03T18:51:23Z의 nightly-pass(20261203T181957Z, 66961e3b)로 닫혔고 12-03~12-05 nightly는 3회 연속 통과했다. 머신 조치(WSL VM 유지 또는 `docker info` 대기, WSL 콜드 부팅 지연과 VM 재부팅의 원인 점검)는 오너의 몫이며 이 기록 시점에 한 조치는 기록되지 않았다."
     }
   ],
   "counters": {

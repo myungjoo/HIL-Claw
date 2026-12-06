@@ -2,7 +2,7 @@
 id: T-0580
 title: Nightly failure issue #393 (prepare/hw_profile) — judge the cause of report 20261127T185311Z and fix a code defect behind it, or return BLOCKED nightly-environment
 phase: P3
-status: BLOCKED
+status: DONE
 commitMode: code
 coversReq: ["nightly #393 20261127T185311Z", D17, D24, "PLAN P2-10"]
 dependsOn: []
