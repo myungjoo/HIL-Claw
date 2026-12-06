@@ -2,7 +2,7 @@
 id: T-0581
 title: Apply HQ-0106 (b) — make the nightly entry's `prepare/hw_profile` stop carry the `UnreadableFactError` message in `detail`, so a recurrence names the unreadable fact
 phase: P3
-status: IN_PROGRESS
+status: DONE
 commitMode: code
 coversReq: [HQ-0106, D17, "PLAN P2-10"]
 dependsOn: []
@@ -55,3 +55,11 @@ Ordering: it is an owner-directed follow-up of a nightly failure (D17 ④, ahead
 ## Follow-ups
 
 ## Result
+
+- PR: https://github.com/myungjoo/HIL-Claw/pull/394 — squash-merged as `87886ad2`; branch `claude/T-0581-hw-profile-detail-names-the-fact` deleted.
+- Change (`hilclaw/nightly.py`): `_profile` catches `standin_profile.UnreadableFactError` first and a new helper `_fact_detail` makes the detail `UnreadableFactError: <message>` (newlines joined with spaces, cut at `TAIL_WIDTH` = 400; an empty or blank message leaves only the class name). `OSError`/`ValueError` keep the class-name detail; cause, signature, title, exit status and stdout lines unchanged; the issue body still goes through `_redacted`.
+- Review: 1 round, Approve (https://github.com/myungjoo/HIL-Claw/pull/394#issuecomment-7458240592); 2 nits not applied (truncation before redaction, matching the existing tail lines; `result.json` detail unredacted, as AC3 scopes it). No follow-up.
+- Language: Python — the nightly entry module is Python.
+- Tests: local ruff + pytest 42910 passed / 140 skipped, `hilclaw/` line coverage 99.7% (`nightly.py` 98%), functions 2014/2016; CI (Python 3.11, 3.14, Coverage, C, sh, Test presence) green. New tests cover the OSError detail, empty/blank messages, `\n`/`\r\n`, over-400-char messages, and redaction of a token and home directory in the issue body.
+- Amended existing assertions (D21), both in `test_an_unreadable_machine_fact_is_the_environment`: `record["detail"] == "UnreadableFactError"` → `== "UnreadableFactError: host.cpu: no model name line"`; `"- detail: UnreadableFactError" in world.issue()[1]` → `"- detail: UnreadableFactError: host.cpu: no model name line\n" in body`.
+- Runtime acceptance items: none (the next nightly is the regression signal, D17). Task directory removed; no tools or images installed.

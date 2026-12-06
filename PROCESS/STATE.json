@@ -1,13 +1,9 @@
 {
   "schema_version": 1,
   "phase": "P3",
-  "currentTask": "T-0581",
+  "currentTask": null,
   "nextTask": null,
-  "lock": {
-    "owner": "AKIHA:hil-claw-dev-driver-ae5daf5d",
-    "acquiredAt": "2026-12-06T13:20:53Z",
-    "ttlMinutes": 180
-  },
+  "lock": null,
   "humanQuestions": [
     {
       "id": "HQ-0001",
@@ -1069,16 +1065,16 @@
     }
   ],
   "counters": {
-    "iterations": 611,
-    "tasksDone": 573,
+    "iterations": 612,
+    "tasksDone": 574,
     "tasksBlocked": 39,
-    "reviewRoundsTotal": 1822
+    "reviewRoundsTotal": 1823
   },
   "lastIteration": {
-    "at": "2026-11-27T20:06:30Z",
-    "owner": "AKIHA:hil-claw-dev-driver-d6f82025",
-    "taskId": "T-0580",
-    "outcome": "BLOCKED"
+    "at": "2026-12-06T13:47:10Z",
+    "owner": "AKIHA:hil-claw-dev-driver-ae5daf5d",
+    "taskId": "T-0581",
+    "outcome": "DONE"
   },
   "notes": "Driver state (PROCESS/DRIVER.md §2 field table). Distinct from the runtime STATE.json in the data plane. D1-D12 answered (2026-10-05); .claude/settings.json committed (D11). Prerequisite commit (CLAUDE.md A-13 rule text + test rules, dev-item-address / dev-code-review skill edits) landed 2026-10-06; the driver may operate."
 }
