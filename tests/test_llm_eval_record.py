@@ -364,65 +364,89 @@ def test_validate_refuses_a_missing_decode_member_with_decode_passes():
 
 
 BAD_RAW = [
-    ("eval_id", "Not-A-Run"),
-    ("eval_id", 7),
-    ("started_at", "2026-02-30T00:00:00Z"),
-    ("started_at", "2026-12-07 01:02:03Z"),
-    ("started_at", 0),
-    ("source_commit", "C" * 40),
-    ("source_commit", "c" * 64),
-    ("hw_profile_key", "Cpu-0123"),
-    ("model", {"config_sha256": SHA, "tokenizer_sha256": SHA}),
-    ("model", {"config_sha256": SHA, "tokenizer_sha256": SHA, "weights_sha256": "x"}),
-    ("binding", {k: v for k, v in BINDING.items() if k != "sdpa"}),
-    ("binding", {**BINDING, "sdpa": {**BINDING["sdpa"], "kernel": 1}}),
-    ("binding", {**BINDING, "sdpa": {**BINDING["sdpa"], "run_id": "-x"}}),
-    ("binding", {**BINDING, "sdpa": {**BINDING["sdpa"], "round": -1}}),
-    ("binding", {**BINDING, "sdpa": {**BINDING["sdpa"], "candidate": 0}}),
-    ("binding", {**BINDING, "sdpa": {**BINDING["sdpa"], "attempt": True}}),
-    ("binding", {**BINDING, "sdpa": [1]}),
-    ("toolchain", {**TOOLCHAIN, "compiler": ""}),
-    ("toolchain", {**TOOLCHAIN, "image": None}),
-    ("toolchain", {**TOOLCHAIN, "flags": "-O2"}),
-    ("toolchain", {**TOOLCHAIN, "program_flags": ["-O2", 3]}),
-    ("toolchain", {k: v for k, v in TOOLCHAIN.items() if k != "image"}),
-    ("program", "forward"),
-    ("program", ["graph"]),
-    ("graph_sha256", "AB" * 32),
-    ("dtype", "fp16"),
-    ("batch_size", 2),
-    ("concurrent_requests", 0),
-    ("batch_size", True),
-    ("prompt_length", 5),
-    ("prompt_length", 0),
-    ("prompt_token_ids", [1, 2, 3, -4]),
-    ("prompt_token_ids", [1, 2, 3, 2**53]),
-    ("rtol", -1e-3),
-    ("rtol", True),
-    ("rtol", 10**400),
-    ("atol", "0"),
-    ("generation_length", 2),
-    ("generation_length", 0),
-    ("repetitions", 2),
-    ("repetitions", 1),
-    ("verdict", "MATCH"),
-    ("verdict", ["match"]),
-    ("resolution_ns", -1),
-    ("resolution_ns", 1.0),
-    ("pass_ns", [[100, 10, 20], [300, 30, 30]]),
-    ("pass_ns", [[100, 10, 20], [300, 0, 30], [200, 5, 7]]),
-    ("pass_ns", [[100, 10, 20.0], [300, 30, 30], [200, 5, 7]]),
-    ("pass_ns", [[100, 10], [300, 30], [200, 5]]),
-    ("run_memory_bytes", [4096, None]),
-    ("run_memory_bytes", [4096, 0, 8192]),
-    ("run_memory_bytes", [4096, 1.5, 8192]),
-    ("run_memory_bytes", "none"),
+    ("eval_id", "Not-A-Run", "eval_id"),
+    ("eval_id", 7, "eval_id"),
+    ("started_at", "2026-02-30T00:00:00Z", "started_at"),
+    ("started_at", "2026-12-07 01:02:03Z", "started_at"),
+    ("started_at", 0, "started_at"),
+    ("source_commit", "C" * 40, "source_commit"),
+    ("source_commit", "c" * 64, "source_commit"),
+    ("hw_profile_key", "Cpu-0123", "hw_profile_key"),
+    ("model", {"config_sha256": SHA, "tokenizer_sha256": SHA}, "model"),
+    (
+        "model",
+        {"config_sha256": SHA, "tokenizer_sha256": SHA, "weights_sha256": "x"},
+        "model.weights_sha256",
+    ),
+    ("binding", {k: v for k, v in BINDING.items() if k != "sdpa"}, "binding"),
+    ("binding", {**BINDING, "sdpa": {**BINDING["sdpa"], "kernel": 1}}, "binding.sdpa"),
+    (
+        "binding",
+        {**BINDING, "sdpa": {**BINDING["sdpa"], "run_id": "-x"}},
+        "binding.sdpa.run_id",
+    ),
+    (
+        "binding",
+        {**BINDING, "sdpa": {**BINDING["sdpa"], "round": -1}},
+        "binding.sdpa.round",
+    ),
+    (
+        "binding",
+        {**BINDING, "sdpa": {**BINDING["sdpa"], "candidate": 0}},
+        "binding.sdpa.candidate",
+    ),
+    (
+        "binding",
+        {**BINDING, "sdpa": {**BINDING["sdpa"], "attempt": True}},
+        "binding.sdpa.attempt",
+    ),
+    ("binding", {**BINDING, "sdpa": [1]}, "binding.sdpa"),
+    ("toolchain", {**TOOLCHAIN, "compiler": ""}, "toolchain.compiler"),
+    ("toolchain", {**TOOLCHAIN, "image": None}, "toolchain.image"),
+    ("toolchain", {**TOOLCHAIN, "flags": "-O2"}, "toolchain.flags"),
+    (
+        "toolchain",
+        {**TOOLCHAIN, "program_flags": ["-O2", 3]},
+        "toolchain.program_flags",
+    ),
+    ("toolchain", {k: v for k, v in TOOLCHAIN.items() if k != "image"}, "toolchain"),
+    ("program", "forward", "program"),
+    ("program", ["graph"], "program"),
+    ("graph_sha256", "AB" * 32, "graph_sha256"),
+    ("dtype", "fp16", "dtype"),
+    ("batch_size", 2, "batch_size"),
+    ("concurrent_requests", 0, "concurrent_requests"),
+    ("batch_size", True, "batch_size"),
+    ("prompt_length", 5, "prompt_token_ids"),
+    ("prompt_length", 0, "prompt_length"),
+    ("prompt_token_ids", [1, 2, 3, -4], "prompt_token_ids[]"),
+    ("prompt_token_ids", [1, 2, 3, 2**53], "prompt_token_ids[]"),
+    ("rtol", -1e-3, "rtol"),
+    ("rtol", True, "rtol"),
+    ("rtol", 10**400, "rtol"),
+    ("atol", "0", "atol"),
+    ("generation_length", 2, "pass_ns[0]"),
+    ("generation_length", 0, "generation_length"),
+    ("repetitions", 2, "repetitions"),
+    ("repetitions", 1, "pass_ns"),
+    ("verdict", "MATCH", "verdict"),
+    ("verdict", ["match"], "verdict"),
+    ("resolution_ns", -1, "resolution_ns"),
+    ("resolution_ns", 1.0, "resolution_ns"),
+    ("pass_ns", [[100, 10, 20], [300, 30, 30]], "pass_ns"),
+    ("pass_ns", [[100, 10, 20], [300, 0, 30], [200, 5, 7]], "pass_ns[1][]"),
+    ("pass_ns", [[100, 10, 20.0], [300, 30, 30], [200, 5, 7]], "pass_ns[0][]"),
+    ("pass_ns", [[100, 10], [300, 30], [200, 5]], "pass_ns[0]"),
+    ("run_memory_bytes", [4096, None], "run_memory_bytes"),
+    ("run_memory_bytes", [4096, 0, 8192], "run_memory_bytes[]"),
+    ("run_memory_bytes", [4096, 1.5, 8192], "run_memory_bytes[]"),
+    ("run_memory_bytes", "none", "run_memory_bytes"),
 ]
 
 
-@pytest.mark.parametrize(("name", "value"), BAD_RAW)
-def test_validate_refuses_a_raw_member_of_the_wrong_type_or_range(name, value):
-    with pytest.raises(InvalidLineError):
+@pytest.mark.parametrize(("name", "value", "place"), BAD_RAW)
+def test_validate_refuses_a_raw_member_of_the_wrong_type_or_range(name, value, place):
+    with pytest.raises(InvalidLineError, match=f"^{re.escape(place)}:"):
         validate(mutated(line(), **{name: value}))
 
 
@@ -602,6 +626,24 @@ def test_append_does_not_commit_a_hw_profile_record_head_holds(root):
     git(root, "commit", "-q", "-m", "key")
     append(root, HW, line())
     assert changed(root) == {RECORD}
+
+
+def test_append_writes_the_members_in_the_order_of_the_table(root):
+    built = line()
+    reordered = dict(reversed(list(built.items())))
+    append(root, HW, reordered)
+    assert layout.llm_eval_file(root, HW_KEY).read_bytes() == encoded(built)
+
+
+def test_append_reads_converted_line_ends_as_no_divergence(root):
+    git(root, "config", "core.autocrlf", "true")
+    first, second = line(eval_id="e1"), line(eval_id="e2")
+    append(root, HW, first)
+    path = layout.llm_eval_file(root, HW_KEY)
+    path.write_bytes(encoded(first).replace(b"\n", b"\r\n"))
+    append(root, HW, second)
+    committed = git(root, "cat-file", "blob", f"HEAD:{RECORD}")
+    assert committed == encoded(first) + encoded(second)
 
 
 def test_append_removes_a_torn_tail_before_its_line(root):

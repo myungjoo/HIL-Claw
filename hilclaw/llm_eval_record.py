@@ -325,16 +325,18 @@ def append(data_root, hw_profile, line):
        ``HEAD`` names a commit or an unborn branch.
     3. The record file in the working tree must be missing or a regular file,
        its complete lines must start with exactly the content ``HEAD`` holds
-       for it (which is empty or ends with a line feed), every complete line
-       must be one :func:`read` returns, and none may hold the line's
+       for it (which is empty or ends with a line feed), a carriage return
+       before a line feed counting as no byte on either side, every complete
+       line must be one :func:`read` returns, and none may hold the line's
        ``eval_id`` (:class:`WriteRefusedError`, :class:`DuplicateEvalIdError`).
        Complete lines beyond ``HEAD``'s, left by an earlier append whose
        commit was not made, are kept and enter this commit.
     4. :func:`hilclaw.key_records.store_hw_profile` stores the record, which
        creates the key directory and its ``hw_profile.json`` when missing; its
        errors pass through and nothing is appended then.
-    5. A torn tail is removed and the line is written as one write of the
-       whole line ending in its line feed, then flushed to stable storage.
+    5. A torn tail is removed and the line, its members in the order of the
+       table, is written as one write of the whole line ending in its line
+       feed, then flushed to stable storage.
     6. One commit is made on ``HEAD`` (the first of the repository when it has
        none) holding the record file and ``hw_profile.json`` when ``HEAD``
        lacks it, and nothing else; the index entries
@@ -360,7 +362,7 @@ def append(data_root, hw_profile, line):
     content = _content(root, path, WriteRefusedError) or b""
     complete = content[: content.rfind(b"\n") + 1]
     committed = _committed(root, head, record)
-    if not complete.startswith(committed):
+    if not _lf(complete).startswith(_lf(committed)):
         raise WriteRefusedError(
             f"{record}: its complete lines do not start with the content HEAD holds"
         )
@@ -374,7 +376,8 @@ def append(data_root, hw_profile, line):
         raise DuplicateEvalIdError(f"{record}: holds the eval_id {line['eval_id']}")
     held = _held(root, head, stored)
     key_records.store_hw_profile(root, hw_profile)
-    encoded = json.dumps(line, separators=(",", ":")).encode("ascii") + b"\n"
+    ordered = {name: line[name] for name in (*_RAW, *_SUMMARIES) if name in line}
+    encoded = json.dumps(ordered, separators=(",", ":")).encode("ascii") + b"\n"
     with open(path, "ab+", buffering=0) as f:
         _drop_tail(f)
         written = 0
@@ -710,6 +713,10 @@ def _commit(root, head, paths, message):
             sys.stderr.write(INDEX_NOT_UPDATED + "\n")
             sys.stderr.flush()
     return made
+
+
+def _lf(content):
+    return content.replace(b"\r\n", b"\n")
 
 
 def _sha256(paths):
