@@ -2,7 +2,7 @@
 id: T-0583
 title: PLAN P3-12 (4) — ADR-0206 slice 4, the command `python -m hilclaw.llm_eval <file>` that runs `model_check` unchanged, then R timed graph-program runs in containers, ties their tokens and binding to the judged generation, and appends one line to `db/<hw_profile_key>/llm_eval.ndjson` through T-0582's writer; check P3-12
 phase: P3
-status: IN_PROGRESS
+status: DONE
 commitMode: code
 coversReq: ["PLAN P3-12", "ADR-0206", "HQ-0102", "HQ-0103", "HQ-0096", FR-19, FR-13, NFR-2, NFR-3, OD-33, OD-31]
 dependsOn: [T-0582]

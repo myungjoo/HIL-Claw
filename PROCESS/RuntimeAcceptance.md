@@ -751,3 +751,11 @@
 - 내용:
 
   PLAN P3-16 / ADR-0207 결정 2. NVIDIA GPU가 하나 있는 C-7의 WSL2 밖 머신 종류(native Linux; Docker 이미지를 지정하는 경우 포함)에서 `hilclaw.cuda_profile.local_record`가 `revision`(`<제품명> sm_<major><minor>`)과 `toolchain`의 `nvcc`·`gcc`·`nvidia_driver`를 읽어 `keys.hw_profile_key`가 받는 레코드를 내는가. 이미지를 지정했을 때 `nvcc`·`gcc`가 이미지의 것이고 `nvidia_driver`가 호스트의 것인가. GPU가 둘 이상인 머신에서 레코드를 내지 않는가. 실패로 드러나면 ADR-0207 결정 2의 읽기 규칙을 다시 본다.
+
+### RA-0088
+
+- 상태: 미확인
+- 출처: P3-12, T-0583, ADR-0206 (등록 2026-12-06)
+- 내용:
+
+  PLAN P3-12 / ADR-0206 결정 7 (slice 4). 오너의 P2-15 머신에서 실제 Llama 3.2 1B 가중치로 `python -m hilclaw.llm_eval <file>`을 돌린 평가가 `verdict` `match`와 모든 지표를 내고 `peak_memory_bytes`가 bf16 가중치 크기보다 크며, `db/<hw_profile_key>/llm_eval.ndjson`에 한 줄과 데이터 저장소의 commit 하나를 남기는가. RA-0056 뒤에, RA-0070(실제 가중치에서 graph program의 바이트 일치 보고)과 함께 확인한다 — RA-0070이 실패하면 평가는 수치 없이 token tie에서 끝난다. T-0583(PR #396, main 70f6ee5e) 착지 뒤 확인 가능.
