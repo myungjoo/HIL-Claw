@@ -793,8 +793,8 @@ def test_a_keyboard_interrupt_is_not_caught(stage, monkeypatch):
 
 def commit_all(directory):
     git(directory, "init", "-q", "-b", "main")
-    (directory / "module.py").write_text("x = 1\n", encoding="utf-8")
-    git(directory, "add", "module.py")
+    (directory / "__init__.py").write_text("x = 1\n", encoding="utf-8")
+    git(directory, "add", "__init__.py")
     git(directory, "commit", "-q", "-m", "source")
     return git(directory, "rev-parse", "HEAD").decode().strip()
 
@@ -813,7 +813,7 @@ def test_a_changed_source_checkout_gives_no_source_commit(tmp_path, change):
     source = tmp_path / "source"
     source.mkdir()
     commit_all(source)
-    name = "module.py" if change == "edit" else "new.py"
+    name = "__init__.py" if change == "edit" else "new.py"
     (source / name).write_text("x = 2\n", encoding="utf-8")
     assert llm_eval._source_commit(source) is None
 
@@ -839,7 +839,21 @@ def test_the_default_source_is_this_package(monkeypatch):
         llm_eval, "_git", lambda directory, *a: seen.append(directory) or ended(1)(a)
     )
     assert llm_eval._source_commit() is None
-    assert seen == [Path(llm_eval.__file__).parent] * 2
+    assert seen == [Path(llm_eval.__file__).parent] * 3
+
+
+def test_a_package_copy_the_checkout_does_not_track_gives_no_source_commit(
+    tmp_path,
+):
+    commit_all(tmp_path)
+    (tmp_path / ".gitignore").write_text("copy/\n", encoding="utf-8")
+    git(tmp_path, "add", ".gitignore")
+    git(tmp_path, "commit", "-q", "-m", "ignore")
+    copy = tmp_path / "copy"
+    copy.mkdir()
+    (copy / "__init__.py").write_text("x = 1\n", encoding="utf-8")
+    assert llm_eval._source_commit(tmp_path) is not None
+    assert llm_eval._source_commit(copy) is None
 
 
 def test_standard_output_missing_is_a_fault(monkeypatch):

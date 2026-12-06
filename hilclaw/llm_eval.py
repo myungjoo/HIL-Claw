@@ -78,9 +78,10 @@ first failure:
    ``prompt_tokens``, ``rtol``, ``atol``, the check's verdict and the R
    runs' resolutions, intervals and memory figures. Every summary is the
    builder's. ``source_commit`` is the commit ``HEAD`` of the checkout that
-   holds this package when ``git`` names one and reports no change and no
-   untracked file under the package's directory; otherwise the source is not
-   exactly one commit and the member is absent (ADR-0206 decision 6.4).
+   holds this package when ``git`` names one, tracks the package's
+   ``__init__.py`` and reports no change and no untracked file under the
+   package's directory; otherwise the source is not exactly one commit and
+   the member is absent (ADR-0206 decision 6.4).
 
 Only step 7 writes to the data plane (owner, HQ-0102 ③ (a) (가)): a line is
 left only by an evaluation whose check gave ``match`` or ``no_match`` and
@@ -443,10 +444,15 @@ def _source_commit(directory=None):
     directory = _SOURCE if directory is None else directory
     try:
         head = _git(directory, "rev-parse", "--verify", "-q", "HEAD^{commit}")
-        status = _git(directory, "status", "--porcelain", "--", ".")
+        tracked = _git(directory, "ls-files", "--error-unmatch", "--", "__init__.py")
+        status = _git(
+            directory, "status", "--porcelain", "--untracked-files=normal", "--", "."
+        )
     except GitNotRunError:
         return None
-    if head.returncode or status.returncode or status.stdout.strip():
+    if any(done.returncode for done in (head, tracked, status)):
+        return None
+    if status.stdout.strip():
         return None
     commit = head.stdout.decode("ascii", "replace").strip()
     return commit if len(commit) == 40 else None
