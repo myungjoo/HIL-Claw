@@ -1,9 +1,13 @@
 {
   "schema_version": 1,
   "phase": "P3",
-  "currentTask": null,
-  "nextTask": "T-0583",
-  "lock": null,
+  "currentTask": "T-0583",
+  "nextTask": null,
+  "lock": {
+    "owner": "AKIHA:hil-claw-dev-driver-a7c8d489",
+    "acquiredAt": "2026-12-06T16:18:47Z",
+    "ttlMinutes": 180
+  },
   "humanQuestions": [
     {
       "id": "HQ-0001",
