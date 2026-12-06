@@ -9,6 +9,8 @@ two key directory names of ADR-0001 into those paths by formatting alone.
 :func:`build_log_file` adds the file of a compiler's log of ADR-0078
 decision 3, and of ADR-0108 decision 3 for the timing build of ``sim.run``
 and ``board.run``, which is not one of :data:`ATTEMPT_ARTEFACTS`.
+:func:`llm_eval_file` adds the LLM evaluation record of ADR-0209 decision 1
+in a key directory.
 
 Every function is pure and returns a :class:`pathlib.Path` below
 ``Path(data_root)``, as :func:`hilclaw.cas.blob_path` does for
@@ -205,6 +207,15 @@ def hw_profile_dir(data_root, hw_profile_key):
 def hw_profile_record(data_root, hw_profile_key):
     """Return ``db/<hw_profile_key>/hw_profile.json``, the full hw_profile record."""
     return hw_profile_dir(data_root, hw_profile_key) / "hw_profile.json"
+
+
+def llm_eval_file(data_root, hw_profile_key):
+    """Return ``db/<hw_profile_key>/llm_eval.ndjson``, the LLM evaluation record (ADR-0209 decision 1).
+
+    ``hw_profile_key`` is checked as in :func:`hw_profile_dir`. The name holds
+    a dot, so it never collides with a key directory (ADR-0004 decision 5).
+    """
+    return hw_profile_dir(data_root, hw_profile_key) / "llm_eval.ndjson"
 
 
 def op_signature_dir(data_root, hw_profile_key, op_signature):
