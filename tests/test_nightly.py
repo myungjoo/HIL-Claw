@@ -549,9 +549,70 @@ def test_an_unreadable_machine_fact_is_the_environment(world):
         "environment",
         "prepare/hw_profile",
     )
-    assert record["detail"] == "UnreadableFactError"
-    assert "- detail: UnreadableFactError" in world.issue()[1]
+    assert record["detail"] == "UnreadableFactError: host.cpu: no model name line"
+    body = world.issue()[1]
+    assert "- detail: UnreadableFactError: host.cpu: no model name line\n" in body
     assert world.entries() == []
+
+
+@posix
+def test_an_os_error_of_the_profile_names_only_its_class(world):
+    def failing(hw_source, *, timeout_s, image):
+        raise OSError(f"cannot read {Path.home()}/cpuinfo")
+
+    record = world.fire(profile=failing)
+    assert (record["cause"], record["signature"], record["detail"]) == (
+        "environment",
+        "prepare/hw_profile",
+        "OSError",
+    )
+    assert "- detail: OSError\n" in world.issue()[1]
+
+
+@posix
+@pytest.mark.parametrize(
+    ("message", "detail"),
+    [
+        ("", "UnreadableFactError"),
+        ("   ", "UnreadableFactError"),
+        (
+            "toolchain.clang: docker run\nexited 125\r\nno daemon",
+            "UnreadableFactError: toolchain.clang: docker run exited 125 no daemon",
+        ),
+        (
+            "host.os: " + "x" * 1000,
+            ("UnreadableFactError: host.os: " + "x" * 1000)[: nightly.TAIL_WIDTH],
+        ),
+    ],
+)
+def test_the_unreadable_fact_detail_is_one_bounded_line(world, message, detail):
+    def unreadable(hw_source, *, timeout_s, image):
+        raise standin_profile.UnreadableFactError(message)
+
+    record = world.fire(profile=unreadable)
+    assert (record["cause"], record["signature"]) == (
+        "environment",
+        "prepare/hw_profile",
+    )
+    assert record["detail"] == detail
+    assert len(record["detail"]) <= nightly.TAIL_WIDTH
+    assert f"- detail: {detail}\n" in world.issue()[1]
+
+
+@posix
+def test_the_unreadable_fact_detail_is_redacted_in_the_issue_body(world):
+    message = f"toolchain.clang: {TOKEN} under {Path.home()}"
+
+    def unreadable(hw_source, *, timeout_s, image):
+        raise standin_profile.UnreadableFactError(message)
+
+    record = world.fire(profile=unreadable)
+    assert record["detail"] == f"UnreadableFactError: {message}"
+    title, body = world.issue()
+    assert title == "nightly: prepare/hw_profile\n"
+    detail = "UnreadableFactError: toolchain.clang: [redacted] under ~"
+    assert f"- detail: {detail}\n" in body
+    assert TOKEN not in body and str(Path.home()) not in body
 
 
 @posix
