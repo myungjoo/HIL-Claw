@@ -1035,7 +1035,6 @@ def source_checkout(root):
             stdin=subprocess.DEVNULL,
             capture_output=True,
             check=True,
-            env={**os.environ, **IDENTITY},
         ).stdout
 
     git("init", "-q", "-b", "main")
@@ -1061,6 +1060,11 @@ IDENTITY = {
 def source(tmp_path, monkeypatch):
     if GIT is None:
         pytest.skip("needs git")
+    config = tmp_path / "gitconfig"
+    config.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    for name, value in IDENTITY.items():
+        monkeypatch.setenv(name, value)
     root = tmp_path / "checkout"
     root.mkdir()
     commit = source_checkout(root)
