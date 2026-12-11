@@ -1071,7 +1071,9 @@
       "reason": "requirement-unclear",
       "question": "(PLAN P3, DRIVER §6 D26·D27·D31) [쟁점] PLAN P3-1~P3-17이 모두 체크되었고(마지막 T-0583, P3-12), 2nd MVP 논의 관문(P3-1~P3-14 체크와 P2-15 확인) 가운데 남은 것은 P2-15(RA-0056, `미확인`)뿐이다. PLAN에 P3 다음 항목이 없고 열린 HQ·nightly 실패·RA `실패`도 없어 planner가 만들 task가 없다. D26이 정하지 않은 \"보류 절 줄을 언제 다시 보는지\"도 열려 있다. [선택지] (a) 오너가 P2-15를 확인할 때까지 드라이버는 유휴(§3-3 종료)로 둔다. (b) 2nd MVP 첫 묶음(repair·Best-of-N·통계 환류·카탈로그)의 항목을 통합자 세션이 오너 확인을 받아 지금 PLAN에 더한다. 이 경우 D31 제동의 해제 여부도 함께 답한다. (c) 보류 절의 줄을 지금 D18 기준으로 한 번 다시 판단해 task로 만든다. 기준은 오너가 지정한다. (d) 그 밖. [막히는 것] 드라이버의 새 task 생성. [막히지 않는 것] 오너의 P2-15 확인, nightly 실패 처리.",
       "askedAt": "2026-12-06T17:18:25Z",
-      "issueComment": null
+      "issueComment": null,
+      "resolvedAt": "2026-12-11T07:06:50Z",
+      "decision": "(d) 그 밖 — 오너(채팅, 2026-12-11): \"권고안대로 반영\"(제안 PROCESS/proposals/goal-check-2026-12-07.md의 E1~E5를 모두 권고대로; #5 기록: https://github.com/myungjoo/HIL-Claw/issues/5#issuecomment-7612872108; DRIVER D32). 2nd MVP 논의 관문(P3-1~P3-14 체크와 P2-15 확인)은 그대로 두고, 제안의 B1~B3과 B4(E5가 (a)이므로)를 PLAN P3 끝의 새 항목으로 더한다 — 관문에는 넣지 않는다. B1~B3은 D31의 제동에 걸리지 않는다(E2 (a)); 제동은 풀리지 않았다. 통합자 독해(오너의 말이 아님): 새 항목의 번호는 P3-18~P3-21이다; (a)·(b)·(c)는 택해지지 않았다 — 보류 절은 HQ-0081 follow-up 두 줄만 P3-19로 옮기고 나머지 줄은 D27 ②대로 다시 판단하지 않으며, 2nd MVP 첫 묶음은 지금 PLAN에 더하지 않는다; nightly 머신의 기록이 드라이버 task에 닿는 방법(제안 E6)은 정해지지 않았고, 그 답 전에는 P3-18·P3-21을 건너뛰며 P3-19는 바로 할 수 있다."
     }
   ],
   "counters": {
