@@ -83,3 +83,30 @@ The owner answered D32 E6 on 2026-12-12 ("(a) 직접 읽기"): the executor read
 ## Follow-ups
 
 ## Result
+
+- **Outcome**: DONE (ends like P3-1, DRIVER §6 D32 ①, D27 ⑤) — the question below is for the driver to record as an HQ; no `BLOCKED`.
+- **Landed**: doc mode, one commit on `main` (see the driver's status commit for the hash); findings in [PROCESS/proposals/measurement-non-convergence-2026-12.md](../proposals/measurement-non-convergence-2026-12.md). Review rounds: see the commit's `Reviewed-by:` trailer.
+- **Record folder**: found by the D32 ⑥ (나) criterion (`HILCLAW_NIGHTLY_BASE` was not set; exactly one directory matched). 37 firing folders read (all had `result.json`), 32 runs with board timings (2026-10-29 old format excluded; 4 failed firings have none). Copies were kept only in the task directory; no git command was run inside a data root; nothing was written to `<base>` or the nightly clone; `nightly.lock` was not taken.
+- **Re-measurement**: image `hilclaw-standin:local` (`clang --version` first line equals the hw_profile `toolchain` clang line); Python: the D32 ⑥ (마) borrowed venv interpreter, run only as `python -B` with this clone's code; through `hilclaw.standin_run.operation` only (three backend containers per call, build directory inside the task directory); 2026-12-11 UTC 16:2x–16:4x, outside KST 03:00–04:00, latest firing had `result.json`. 812 timing calls in all (experiments 1–3 of the findings §4; two of them a smoke check).
+- **Runtime acceptance items**: none.
+- **Cleanup**: the task directories (both shells') removed with `rm -r`; no work image was made (no `T-0585` tag).
+- **Follow-ups for P3-20** (cite, do not repeat): findings §3.3 (non-convergence concentrates in threaded kernels: 1/42 converged vs 47/63 single-threaded on calm nights) and §4.2 (a looser `cv_max` still leaves a 6–15 % difference between measurements of the same threaded kernel; `n_max` 30 does not help) — these bear on ADR-0074 decision 1 "Converged only" and K8/K9 of the goal-check.
+
+### HQ question (P3-18)
+
+**쟁점** — nightly board 타이밍의 미수렴(측정 160건 중 110건)은 두 가지였다([조사 결과](../proposals/measurement-non-convergence-2026-12.md)). **(나) 빨라진 커널**: 원인은 속도보다 **커널의 스레드**다. 조용한 밤에 스레드 커널은 42건 중 1건만 수렴했고 단일 스레드는 63건 중 47건이 수렴했으며, 1551 µs보다 빠른 측정은 모두 스레드 커널이다. 같은 커널을 이 PC에서 다시 재면(n_max 10으로 읽은 값) 1개 스레드는 30번 중 20~23번, 4개는 1~4번, 8개 이상은 0번 수렴했다. `n_max`를 30으로 늘려도 스레드 커널은 0/30이다(규칙이 보는 표본 CV가 14~18 %로 표본 수와 함께 줄지 않는다). 이 저장소 테스트 스위트를 함께 돌려도 수렴률은 그대로였다. **(가) 흔들린 밤**: 11 밤 가운데 9 밤은 측정 규칙이 아니라 기계 전체가 느렸다 — 같은 런타임 코드에서 매일 같은 baseline이 3.3~3.8 ms 대신 5~224 ms였고, 빌드·컨테이너 단계도 2~5배 걸렸다. 나머지 두 밤은 모양이 다르다(11-08은 baseline 3.6 ms에 CV 5.1 %로 문턱을 조금 넘었고, 11-12는 baseline이 110 ms로 고르게 느려 수렴했으며, 둘 다 단계 시간은 정상). 11 밤 모두 발화 앞뒤 1시간에 시간당 드라이버의 활동은 없었고, 무엇이 기계를 느리게 했는지는 기록에 없다. WSL의 몫과 sub-ms 간격 자체의 몫은 판단하지 못했다.
+
+**선택지 — (나) 스레드 커널** (하나 또는 조합)
+- (a) 스레드 커널을 잴 수 있게 측정 환경을 고정하는 조사·구현을 PLAN 항목으로 더한다 — 예: 타이밍 컨테이너가 쓸 CPU(같은 종류의 코어)를 정함. 바뀌는 것: stand-in 백엔드(새 ADR, 코드 모드). ADR-0007·ADR-0074와 오너의 값은 그대로. 커널에 스레드 수를 알려 주는 길(spec 멤버나 컨테이너 변수)까지 넣으면 데이터 plane의 틀 변경이라 오너의 승인이 따로 필요하고 ADR-0188·ADR-0144 결정 5가 바뀐다. 효과는 아직 재지 못했다(스레드 수만 줄이는 것은 부족했다). **권고**(CPU 고정부터).
+- (b) `cv_max`를 올린다(예: 10~15 %). `cv_max`는 ADR-0007의 상수다(instance 값은 `n_max`뿐 — 결정 8). 바뀌는 것: ADR-0007(값, 또는 instance 값으로 만드는 결정 8)과 하네스 상수 — 오너 결정과 코드 모드 task. 다시 잰 표본으로는 일부만 수렴(10 %: 0~7/30, 15 %: 8~17/30)하고 측정 사이 6~15 % 차이는 남는다.
+- (c) ADR-0007의 수렴 규칙을 바꾼다(예: 요약값의 불확실성으로 멈춤, 첫 간격을 warm-up으로 뺌). 바뀌는 것: ADR-0007 결정 4의 규칙(오너 결정)과 그에 따라 ADR-0074 결정 1이 세는 측정(P3-20이 묻는다).
+- (d) `n_max`를 늘린다. 바뀌는 것: 오너의 값(#5 B-4). 이번 측정으로는 효과가 없다 — 권고하지 않는다.
+- (e) 지금은 바꾸지 않는다. 스레드 커널은 S6에서 계속 빠진다(ADR-0074 결정 1).
+
+**선택지 — (가) 흔들린 밤** (하나 또는 조합)
+- (f) 오너가 흔들린 밤(조사 결과 §3.1 표의 11 밤, 특히 단계 시간까지 느렸던 9 밤) KST 03시 전후 이 PC의 상태를 확인한다. 바뀌는 것: 없음.
+- (g) nightly 발화 시각을 옮긴다. 바뀌는 것: NIGHTLY §1의 실행 시각(오너의 값). 시각에 묶인 원인이라는 증거는 없다.
+- (h) nightly 보고에 라운드 0 baseline의 median·수렴 여부를 적어 흔들린 밤을 보이게 한다. 바뀌는 것: nightly 진입점(코드 모드 task); 판정은 그대로.
+- (i) 바꾸지 않고, P2-9의 구성을 다시 정할 때 "라운드 0이 조용한 범위로 수렴한 쌍만 센다" 같은 조건을 함께 정한다. 바뀌는 것: 그때의 P2-9 구성 — HQ-0081 ①의 쌍 판정·교체 규칙에 조건이 더해진다(오너의 값). **권고**(필요하면 (f)와 함께).
+
+**답을 기다리는 것**: P2-9의 재계획(기한과 구성 — D32 E3 (a)), 그리고 (a)·(c)·(h)를 고르면 그 task. **기다리지 않는 것**: P3-20은 P3-18이 체크되면 바로 진행하고(이 HQ의 답을 기다리지 않음), P3-21도 그대로 진행한다. ADR-0007·ADR-0074·오너의 값·nightly 구성은 답이 오기 전에는 바꾸지 않는다.
