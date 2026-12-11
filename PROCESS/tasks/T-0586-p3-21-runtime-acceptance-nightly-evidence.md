@@ -2,7 +2,7 @@
 id: T-0586
 title: PLAN P3-21 — classify the `미확인` runtime acceptance items by what the nightly pass records support, read-only from this PC's nightly record folder, in a new evidence file for the owner's checks
 phase: P3
-status: IN_PROGRESS
+status: DONE
 commitMode: doc
 coversReq: ["PLAN P3-21", D32, D22, D17]
 dependsOn: [T-0585]
