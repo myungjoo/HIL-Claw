@@ -2,7 +2,7 @@
 id: T-0587
 title: PLAN P3-20 — prepare the owner's question whether the S6 one-pair metric keeps leaving out not-converged measurements (ADR-0074 decision 1 "Converged only") after P3-18's findings, with what the rule left out in the nightly records and the options
 phase: P3
-status: IN_PROGRESS
+status: DONE
 commitMode: doc
 coversReq: ["PLAN P3-20", D32, OD-30, S6, "ADR-0074"]
 dependsOn: []
@@ -68,3 +68,27 @@ hq: []
 ## Follow-ups
 
 ## Result
+
+- **Outcome**: DONE (ends like P3-1, DRIVER §6 D32 ①, D27 ⑤) — the question below is for the driver to record as an HQ; no `BLOCKED`.
+- **Landed**: doc mode, one commit on `main`, b4370407; material in [PROCESS/proposals/s6-not-converged-rule-2026-12.md](../proposals/s6-not-converged-rule-2026-12.md). Review rounds: 1 (Approve).
+- **Order check (D27 ①) at start** (main `9bc35743`): no open PR, no open `nightly-failure` issue, no `실패` item in RuntimeAcceptance.md; the only unresolved HQ is HQ-0108.
+- **Record folder**: found by the D32 ⑥ (나) criterion (`HILCLAW_NIGHTLY_BASE` was not set; exactly one directory matched). Read: the 37 firing folders with `result.json` (2026-10-29 to 2026-12-10 UTC; the latest had `result.json` when copied) — their `result.json`, `instance.json` and data roots (shared `<base>/data` up to 2026-11-30, `<firing>/data` after). Copies only in the task directory; no git command inside a data root; nothing written to `<base>` or the nightly clone; `nightly.lock` not taken; no container, no `claude`, no nightly entry. Scripts ran with this clone's code and its own Python.
+- **Pairs read**: (A) first run = the 2026-10-30 run (the only shared-root run that read no cases), second run = every later shared-root run: 23 pairs with a verdict, 3 without (failed firings, `read_failure` `run_file_missing`), K9's four included; (B) every other ordered pair of the shared root (first run read cases): 253 with a verdict of 325. No pair differed in a decision-1 member (`not_a_pair` none). Runs from 2026-12-01 have one run per data root, so no pairs. Verdicts: the tool as is (V0) and three counterfactuals (V1 both sides, V2 second run only, V3 both sides with a point-estimate condition), stated as not rules.
+- **Runtime acceptance items**: none.
+- **Cleanup**: the task directory removed with `rm -r`; no work image was made.
+- **Follow-ups**: none beyond the HQ.
+
+### HQ question (P3-20)
+
+**쟁점** — S6 한 쌍 지표는 수렴한 board 측정만 센다(ADR-0074 결정 1 "Converged only": `not_different`가 도달을 인정하므로 넓은 구간이 도달을 쉽게 만든다는 이유). P3-18(HQ-0108)은 nightly의 미수렴이 스레드 커널에 몰려 있음을 보였다. nightly 기록에 이 규칙을 대어 보면([자료](../proposals/s6-not-converged-rule-2026-12.md)): ① 조용한 21 run 가운데 19 run에서 가장 빠른 시도가 빠지고(18 run은 스레드 커널), 12 run은 첫 run으로 쓰면 수렴한 best가 라운드 0·1이라 `not applicable`이다. ② 2026-10-30 run을 첫 run으로 한 23쌍은 도구 그대로 모두 `not met`이다. ③ 미수렴을 그대로 받는 반사실에서는 met이 6쌍이 되지만 그 가운데 2쌍은 첫 run best보다 11 % 느린 시도가 넓은 구간 덕에 도달했다. 첫 run이 사례를 읽은 253쌍에서는 met 14 가운데 9쌍이 그렇다. 흔들린 밤의 측정도 함께 들어와 met 14 가운데 5쌍에 낀다. ④ 미수렴이 낀 도달에 점추정 조건(비 ≤ 1.02)을 붙이면 그 몫은 없어지지만, 스레드 커널을 다시 재면 측정끼리 6~15 % 다르다는 점(조사 결과 §4.2)은 어느 변형으로도 남는다. 이 쌍들은 nightly run이며 P2-9의 쌍이 아니고, 반사실은 규칙이 아니다(D17 ①②).
+
+**선택지** (아래 (a)~(e)는 이 질문의 것이며 HQ-0108의 같은 글자와 다르다; **권고는 (e)**)
+- (a) 규칙을 그대로 둔다. 바뀌는 것: 없음. 지금의 측정 환경에서는 스레드 커널이 S6에 들지 않고, 사례를 읽지 않은 조용한 run 7개 가운데 3개는 첫 run으로 `not applicable`이 되어 HQ-0081 ①의 교체가 늘 수 있다.
+- (b) 미수렴 시도를 양쪽에 그대로 받는다. 바뀌는 것: ADR-0074 결정 1을 대신하는 새 ADR(DRIVER §9)과 `hilclaw/s6_metric.py`의 코드 모드 task. ADR-0007·오너의 값·데이터 plane의 틀은 그대로다. 결정 1이 기각한 문제(넓은 구간이 도달을 내줌)가 기록에서 보인다.
+- (c) 조건을 붙여 받는다 — 예: 미수렴 측정이 낀 도달은 점추정 비가 1 + δ 이하일 때만 센다. 흔들린 밤의 run을 빼는 조건을 함께 둘 수 있다. 바뀌는 것: (b)와 같은 자리(새 ADR, 도구 task)에 새 규칙이 더해진다. ADR-0007의 δ는 쓰기만 하고 바꾸지 않는다.
+- (d) 판정은 그대로 두고 (b)나 (c)의 판정을 보고에 참고 값으로 더한다. 바뀌는 것: ADR-0074 결정 5를 보완하는 새 ADR과 도구 task. 판정과 HQ-0081 ①의 셈은 그대로다.
+- (e) HQ-0108의 측정 답과 묶어 정한다 — 지금은 (a)로 두고, HQ-0108의 답이 적용되어 스레드 커널의 수렴률을 다시 본 뒤 (a)~(d)를 다시 고른다. 바뀌는 것: 지금은 없음. **권고**: 어느 변형도 스레드 커널의 측정 사이 차이를 풀지 않고, (b)는 결정 1이 기각한 문제를 그대로 보이기 때문이다. HQ-0108이 측정을 바꾸지 않는 쪽으로 답해지면 그때는 (c)를 권고한다.
+
+**HQ-0108과의 관계**: 측정 환경을 고치는 쪽의 답이 효과를 내면 이 규칙이 빼는 시도가 줄어 (a)로 충분할 수 있다. 수렴 기준이나 규칙을 바꾸는 쪽의 답은 ADR-0074의 글을 바꾸지 않고도 이 규칙이 빼는 것을 바꾼다. 측정을 그대로 두는 답이면 스레드 커널이 S6에 드는 길은 여기의 (b)~(d)뿐이다. 흔들린 밤을 쌍의 조건으로 거르는 답은 (b)·(c)를 고를 때 흔들린 밤의 측정이 기준을 세우는 것을 막는 짝이 된다.
+
+**답을 기다리는 것**: P2-9의 재계획(시점·기한·구성 — D32 E3 (a), 이 질문과 HQ-0108의 답 뒤), 그리고 (b)·(c)·(d)를 고르면 그 ADR과 도구 task. **기다리지 않는 것**: 드라이버의 다른 task와 HQ-0108의 처리. 답이 오기 전에는 ADR-0074·ADR-0007·오너의 값·S6 도구·nightly 구성을 바꾸지 않는다.
