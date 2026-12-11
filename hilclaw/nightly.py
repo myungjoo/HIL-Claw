@@ -1,16 +1,21 @@
 """The entry point of the nightly end-to-end routine (``PROCESS/NIGHTLY.md``, DRIVER D17).
 
-Command line: ``python -m hilclaw.nightly <base>``. The one argument names an
-existing directory, the routine's work folder outside every checkout. One
-call is one **firing**: it makes the directory ``<base>/<firing id>``, where
-the firing id is the UTC start time as ``YYYYMMDDTHHMMSSZ``, and drives one
-first-case run of the nightly configuration through the two runtime entries,
-``python -m hilclaw.new_run`` and ``python -m hilclaw.turn_start``, each started
-once. This is runtime code: on the nightly machine the turn start starts the
-real ``claude``. It is tested only against a stub ``claude`` and fake entries
-that the tests write (D16); besides the nightly routine, only the owner's
-manual run and an executor's test run on the owner's request (DRIVER D25)
-start it for real.
+Command line: ``python -m hilclaw.nightly <base> [--data-root <dir>]``.
+``<base>`` names an existing directory, the routine's work folder outside
+every checkout. The option, after ``<base>`` only and at most once, names an
+existing directory outside this checkout as the data root of the firing
+(ADR-0210): it exists for the owner's P2-9 pairs (HQ-0081 ④), the two runs
+of a pair being two firings with the same ``<dir>``; the nightly routine
+never gives it. One call is one **firing**: it makes the directory
+``<base>/<firing id>``, where the firing id is the UTC start time as
+``YYYYMMDDTHHMMSSZ``, and drives one first-case run of the nightly
+configuration through the two runtime entries, ``python -m hilclaw.new_run``
+and ``python -m hilclaw.turn_start``, each started once. This is runtime
+code: on the nightly machine the turn start starts the real ``claude``. It is
+tested only against a stub ``claude`` and fake entries that the tests write
+(D16); besides the nightly routine, only the owner's manual run, the owner's
+P2-9 runs and an executor's test run on the owner's request (DRIVER D25; a
+test run uses its own folder as ``<base>``) start it for real.
 
 **The configuration** (HQ-0076 (1), changed by the owner decision of
 2026-10-30 on #5, item 4, "a realistic shape, a k-scaled tolerance, n_max 10";
@@ -33,9 +38,10 @@ count (HQ-0076 (4)).
 2. the environment: ``HILCLAW_CODER_IMAGE``, ``HILCLAW_CODER_OAUTH_TOKEN`` and
    ``HILCLAW_STANDIN_IMAGE`` non-empty, ``claude``, ``docker`` and ``git`` on
    ``PATH`` -> ``prepare/missing:<names>``;
-3. the data root, never pushed (``prepare/data_root``): up to
-   :data:`CASE_STORAGE_UNTIL` (date of the start in KST, the owner's
-   calendar) ``<base>/data``, one git
+3. the data root, never pushed (``prepare/data_root``): the given ``<dir>``,
+   made a git repository when it holds none and kept otherwise, without the
+   date rule below; without the option, up to :data:`CASE_STORAGE_UNTIL`
+   (date of the start in KST, the owner's calendar) ``<base>/data``, one git
    repository kept across firings so that the cases of earlier firings are
    read (DRIVER D25), made when it is not there; later ``<firing>/data``, a
    new repository of this firing only (D17 ②); then the hw_profile record
@@ -62,7 +68,11 @@ looks the same from the outcome line) and ``code`` (everything else). The
 **signature** ``<stage>/<outcome>[/<datum>]`` names the failure for
 de-duplication.
 
-**What it writes** into the firing directory: ``instance.json``, the standard
+**What it writes** into the firing directory: ``instance.json`` (the
+nightly configuration, with ``source_commit`` the commit ``HEAD`` of this
+checkout when the checkout is exactly that commit and without the member
+otherwise — ADR-0210; :func:`hilclaw.source_commit.exact_commit` on this
+checkout with the marker ``hilclaw/__init__.py``), the standard
 error of each entry (``new_run.stderr``, ``turn_start.stderr``, the turn
 sessions' output included), ``coder-output/`` (mode 0700), named to the
 coder runtime in ``HILCLAW_CODER_LOG_DIR`` so that each coder call leaves its
@@ -79,10 +89,11 @@ replaced. ``result.json`` holds ``firing``, ``commit``, ``verdict``
 **What the caller is told**: one line on standard output, a compact JSON
 object with ``verdict``, and for a firing also ``signature``, ``cause`` and
 ``firing`` (the directory). Status 0 for a pass, 10 for a failure, 20 for
-bad usage (not exactly one argument, or no existing directory), when nothing
-is written. It registers no issue, pushes nothing and writes nothing into this
-checkout. Between firings it keeps only the data root ``<base>/data`` up to
-:data:`CASE_STORAGE_UNTIL`.
+bad usage (another argument, an option without its value or given twice,
+``<base>`` or ``<dir>`` no existing directory, ``<dir>`` this checkout or
+inside it), when nothing is written. It registers no issue, pushes nothing
+and writes nothing into this checkout. Between firings it keeps only the data
+root: ``<base>/data`` up to :data:`CASE_STORAGE_UNTIL`, or the given ``<dir>``.
 """
 
 import contextlib
@@ -101,6 +112,7 @@ from hilclaw import (
     new_run,
     selfcheck_login,
     selfcheck_outcome,
+    source_commit,
     standin_image,
     standin_openmp,
     standin_profile,
@@ -114,6 +126,12 @@ except ImportError:  # pragma: no cover
 
 REPOSITORY = Path(__file__).resolve().parent.parent
 DATA_REPO_URL = "nightly.invalid/no-remote"
+DATA_ROOT_OPTION = "--data-root"
+SOURCE_MARKER = "hilclaw/__init__.py"
+USAGE = (
+    "give one existing directory, optionally followed by --data-root"
+    " and an existing directory outside this checkout"
+)
 ROUND_BUDGET = 5
 N_MAX = 10
 OP = {
@@ -269,9 +287,13 @@ def classify(stage, told):
     return CODE, _signature(stage, outcome)
 
 
-def fire(base, *, environ=None, python=None, profile=None, openmp=None, now=None):
+def fire(
+    base, *, data=None, environ=None, python=None, profile=None, openmp=None, now=None
+):
     """Carry out one firing under the existing directory ``base`` and return its record.
 
+    ``data`` is the existing directory to use as the data root, passed to the
+    children as its absolute path, or ``None`` for :func:`data_root`;
     ``environ`` (default ``os.environ``) is the environment the children start
     from; ``python`` the command prefix that runs a module (default
     ``(sys.executable,)``); ``profile`` the hw_profile reader, called with
@@ -310,7 +332,11 @@ def fire(base, *, environ=None, python=None, profile=None, openmp=None, now=None
                 raise _Stop(
                     ENVIRONMENT, "prepare/overlap", "another firing holds the lock"
                 )
-            data = data_root(Path(base), firing, started)
+            data = (
+                data_root(Path(base), firing, started)
+                if data is None
+                else Path(data).resolve()
+            )
             env = _child_environment(environ, data)
             env[coder_runtime.ENV_LOG_DIR] = _coder_output(firing)
             _check_environment(env)
@@ -319,9 +345,11 @@ def fire(base, *, environ=None, python=None, profile=None, openmp=None, now=None
             hw_profile = _profile(profile, image)
             _check_openmp(openmp, image)
             given = firing / "instance.json"
-            given.write_text(
-                json.dumps(document(hw_profile), indent=2), encoding="utf-8"
-            )
+            stated = document(hw_profile)
+            commit = _source_commit()
+            if commit is not None:
+                stated["source_commit"] = commit
+            given.write_text(json.dumps(stated, indent=2), encoding="utf-8")
             tail_of = firing / "new_run.stderr"
             told = _entry(record, "new_run", python, given, env, firing, tail_of)
             if not isinstance(told, dict) or told.get("outcome") != new_run.STARTED:
@@ -386,10 +414,11 @@ def issue_body(record, tail_of, environ):
 def main(argv=None):
     """Run the command line and return the exit status."""
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) != 1 or not os.path.isdir(argv[0]):
-        _say({"verdict": "bad_usage", "reason": "give one existing directory"})
+    parsed = _arguments(argv)
+    if parsed is None:
+        _say({"verdict": "bad_usage", "reason": USAGE})
         return EXIT_USAGE
-    record = fire(argv[0])
+    record = fire(parsed[0], data=parsed[1])
     _say(
         {
             "verdict": record["verdict"],
@@ -399,6 +428,30 @@ def main(argv=None):
         }
     )
     return EXIT_PASS if record["verdict"] == PASS else EXIT_FAIL
+
+
+def _arguments(argv):
+    if len(argv) == 1:
+        base, data = argv[0], None
+    elif len(argv) == 3 and argv[1] == DATA_ROOT_OPTION:
+        base, data = argv[0], argv[2]
+    else:
+        return None
+    if not os.path.isdir(base):
+        return None
+    if data is not None and (not os.path.isdir(data) or _in_checkout(data)):
+        return None
+    return base, data
+
+
+def _in_checkout(path):
+    resolved = Path(path).resolve()
+    checkout = REPOSITORY.resolve()
+    return resolved == checkout or checkout in resolved.parents
+
+
+def _source_commit():
+    return source_commit.exact_commit(REPOSITORY, SOURCE_MARKER)
 
 
 def _signature(stage, outcome, datum=None):

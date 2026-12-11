@@ -9,7 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from hilclaw import keys, nightly, standin_openmp, standin_profile
+from hilclaw import (
+    keys,
+    nightly,
+    run_commit,
+    source_commit,
+    standin_openmp,
+    standin_profile,
+)
 
 REPOSITORY = Path(__file__).resolve().parent.parent
 GIT = shutil.which("git")
@@ -113,14 +120,15 @@ class World:
             encoding="utf-8",
         )
 
-    def fire(self, profile=None, openmp=None):
+    def fire(self, profile=None, openmp=None, data=None, now=NOW):
         return nightly.fire(
             self.base,
+            data=data,
             environ=self.env,
             python=(sys.executable, str(self.fake)),
             profile=profile or (lambda hw_source, *, timeout_s, image: dict(PROFILE)),
             openmp=openmp or (lambda image: None),
-            now=lambda: NOW,
+            now=lambda: now,
         )
 
     @property
@@ -144,9 +152,10 @@ class World:
 
 
 @pytest.fixture
-def world(tmp_path):
+def world(tmp_path, monkeypatch):
     if GIT is None:
         pytest.skip("the firing needs git")
+    monkeypatch.setattr(nightly, "_source_commit", lambda: None)
     return World(tmp_path)
 
 
@@ -733,18 +742,19 @@ def test_commit_names_this_checkout():
 
 @pytest.mark.parametrize("argv", [[], ["a", "b"], ["/no/such/directory/at/all"]])
 def test_main_refuses_bad_usage(argv, capsys, monkeypatch):
-    monkeypatch.setattr(nightly, "fire", lambda base: pytest.fail("fired"))
+    monkeypatch.setattr(nightly, "fire", lambda base, data: pytest.fail("fired"))
     assert nightly.main(argv) == nightly.EXIT_USAGE
     assert json.loads(capsys.readouterr().out) == {
         "verdict": "bad_usage",
-        "reason": "give one existing directory",
+        "reason": "give one existing directory, optionally followed by"
+        " --data-root and an existing directory outside this checkout",
     }
 
 
 @pytest.mark.parametrize(("verdict", "status"), [("pass", 0), ("fail", 10)])
 def test_main_tells_the_verdict(verdict, status, capsys, monkeypatch, tmp_path):
     record = {"verdict": verdict, "signature": "s", "cause": "c", "firing": FIRING}
-    monkeypatch.setattr(nightly, "fire", lambda base: record)
+    monkeypatch.setattr(nightly, "fire", lambda base, data: record)
     assert nightly.main([str(tmp_path)]) == status
     out = capsys.readouterr().out
     assert out.count("\n") == 1
@@ -941,3 +951,241 @@ def test_the_default_check_is_the_stub_images_answer(world, monkeypatch):
     assert record["signature"] == "prepare/no_openmp"
     assert "build ended with status 1" in record["detail"]
     assert world.entries() == []
+
+
+AFTER_CASE_STORAGE = datetime.datetime(2026, 12, 1, 3, 0, tzinfo=datetime.UTC)
+
+
+@posix
+@pytest.mark.parametrize("now", [NOW, AFTER_CASE_STORAGE])
+def test_a_given_data_root_is_made_a_repository_and_named_to_the_children(
+    world, tmp_path, now
+):
+    given = tmp_path / "pair"
+    given.mkdir()
+    record = world.fire(data=given, now=now)
+    assert record["verdict"] == "pass"
+    assert (given / ".git").is_dir()
+    firing = world.base / record["firing"]
+    assert not (world.base / "data").exists()
+    assert not (firing / "data").exists()
+    assert {e["env"]["HILCLAW_DATA_REPO_LOCAL_PATH"] for e in world.entries()} == {
+        str(given.resolve())
+    }
+    assert (world.base / "nightly.lock").exists()
+    assert sorted(path.name for path in firing.iterdir()) == [
+        "coder-output",
+        "instance.json",
+        "new_run.stderr",
+        "result.json",
+        "turn_start.stderr",
+    ]
+
+
+@posix
+def test_a_given_data_root_is_kept_for_the_second_run_of_a_pair(world, tmp_path):
+    given = tmp_path / "pair"
+    given.mkdir()
+    world.fire(data=given, now=AFTER_CASE_STORAGE)
+    case = given / "case-of-the-first-run"
+    case.write_text("kept", encoding="utf-8")
+    world.stub("git", "#!/bin/sh\nexit 7\n")
+    world.env["PATH"] = str(world.bin)
+    record = world.fire(data=given, now=AFTER_CASE_STORAGE + datetime.timedelta(days=1))
+    assert record["verdict"] == "pass"
+    assert case.read_text(encoding="utf-8") == "kept"
+    third = world.entries()[2]
+    assert third["env"]["HILCLAW_DATA_REPO_LOCAL_PATH"] == str(given.resolve())
+    assert not (world.base / record["firing"] / "data").exists()
+
+
+@posix
+def test_a_given_data_root_that_git_cannot_make_is_the_environment(world, tmp_path):
+    given = tmp_path / "pair"
+    given.mkdir()
+    world.stub("git", "#!/bin/sh\nexit 7\n")
+    world.env["PATH"] = str(world.bin)
+    record = world.fire(data=given)
+    assert (record["cause"], record["signature"]) == (
+        "environment",
+        "prepare/data_root",
+    )
+    assert world.entries() == []
+
+
+@posix
+@pytest.mark.parametrize("commit", [None, "c" * 40, "d" * 64])
+def test_the_instance_states_the_source_commit_only_when_there_is_one(
+    world, monkeypatch, commit
+):
+    monkeypatch.setattr(nightly, "_source_commit", lambda: commit)
+    record = world.fire()
+    given = json.loads((world.firing / "instance.json").read_text(encoding="utf-8"))
+    expected = nightly.document(PROFILE)
+    if commit is not None:
+        expected["source_commit"] = commit
+    assert given == expected
+    assert record["commit"] == nightly._commit()
+
+
+def source_checkout(root):
+    def git(*args):
+        return subprocess.run(
+            [GIT, "-C", str(root), *args],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            check=True,
+        ).stdout
+
+    git("init", "-q", "-b", "main")
+    (root / "hilclaw").mkdir()
+    (root / "hilclaw" / "__init__.py").write_text("", encoding="utf-8")
+    (root / "orchestration").mkdir()
+    (root / "orchestration" / "round-manager.md").write_text("x\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-q", "-m", "source")
+    return git("rev-parse", "HEAD").decode().strip()
+
+
+IDENTITY = {
+    "GIT_AUTHOR_NAME": "t",
+    "GIT_AUTHOR_EMAIL": "t@example.invalid",
+    "GIT_COMMITTER_NAME": "t",
+    "GIT_COMMITTER_EMAIL": "t@example.invalid",
+    "GIT_CONFIG_NOSYSTEM": "1",
+}
+
+
+@pytest.fixture
+def source(tmp_path, monkeypatch):
+    if GIT is None:
+        pytest.skip("needs git")
+    config = tmp_path / "gitconfig"
+    config.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    for name, value in IDENTITY.items():
+        monkeypatch.setenv(name, value)
+    root = tmp_path / "checkout"
+    root.mkdir()
+    commit = source_checkout(root)
+    monkeypatch.setattr(nightly, "REPOSITORY", root)
+    return root, commit
+
+
+def test_the_source_commit_is_head_of_a_clean_checkout(source):
+    _, commit = source
+    assert nightly._source_commit() == commit
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["hilclaw/__init__.py", "orchestration/round-manager.md", "orchestration/new.md"],
+)
+def test_a_changed_or_untracked_file_of_the_checkout_gives_no_source_commit(
+    source, path
+):
+    root, _ = source
+    (root / path).write_text("changed\n", encoding="utf-8")
+    assert nightly._source_commit() is None
+
+
+def test_a_package_the_checkout_does_not_track_gives_no_source_commit(
+    source, monkeypatch, tmp_path
+):
+    other = tmp_path / "other"
+    other.mkdir()
+    subprocess.run([GIT, "init", "-q", "-b", "main", str(other)], check=True)
+    monkeypatch.setattr(nightly, "REPOSITORY", other)
+    assert nightly._source_commit() is None
+
+
+def test_a_missing_git_gives_no_source_commit(source, monkeypatch, tmp_path):
+    monkeypatch.setattr(run_commit, "GIT", str(tmp_path / "no-such-git"))
+    assert nightly._source_commit() is None
+
+
+def test_a_failing_git_gives_no_source_commit(source, monkeypatch):
+    monkeypatch.setattr(
+        source_commit,
+        "_git",
+        lambda directory, *a: subprocess.CompletedProcess([], 128, b"", b""),
+    )
+    assert nightly._source_commit() is None
+
+
+def test_the_source_commit_asks_about_this_checkout(monkeypatch):
+    seen = []
+    monkeypatch.setattr(
+        source_commit,
+        "exact_commit",
+        lambda directory, marker: seen.append((directory, marker)) or "e" * 40,
+    )
+    assert nightly._source_commit() == "e" * 40
+    assert seen == [(nightly.REPOSITORY, "hilclaw/__init__.py")]
+
+
+BAD_OPTION_USES = [
+    ["{base}", "--data-root"],
+    ["{base}", "--data-root", "{data}", "--data-root", "{data}"],
+    ["{base}", "--data", "{data}"],
+    ["{base}", "{data}", "--data-root"],
+    ["--data-root", "{data}", "{base}"],
+    ["{base}", "--data-root", "{data}/absent"],
+    ["{base}", "--data-root", "{file}"],
+    ["{base}/absent", "--data-root", "{data}"],
+    ["{base}", "--data-root", "{checkout}"],
+    ["{base}", "--data-root", "{checkout}/hilclaw"],
+    ["{base}", "--data-root", "{checkout}/hilclaw/.."],
+]
+
+
+@pytest.mark.parametrize("argv", BAD_OPTION_USES)
+def test_main_refuses_a_bad_data_root_option_and_writes_nothing(
+    argv, capsys, monkeypatch, tmp_path
+):
+    base = tmp_path / "base"
+    data = tmp_path / "data"
+    base.mkdir()
+    data.mkdir()
+    (tmp_path / "file").write_text("", encoding="utf-8")
+    monkeypatch.setattr(nightly, "fire", lambda base, data: pytest.fail("fired"))
+    given = [
+        part.format(base=base, data=data, file=tmp_path / "file", checkout=REPOSITORY)
+        for part in argv
+    ]
+    assert nightly.main(given) == nightly.EXIT_USAGE
+    assert json.loads(capsys.readouterr().out)["verdict"] == "bad_usage"
+    assert list(base.iterdir()) == [] and list(data.iterdir()) == []
+
+
+@pytest.mark.parametrize("relative", [False, True])
+def test_main_gives_the_data_root_to_the_firing(
+    capsys, monkeypatch, tmp_path, relative
+):
+    base = tmp_path / "base"
+    data = tmp_path / "data"
+    base.mkdir()
+    data.mkdir()
+    called = []
+    record = {"verdict": "pass", "signature": None, "cause": None, "firing": FIRING}
+    monkeypatch.setattr(
+        nightly, "fire", lambda base, data: called.append((base, data)) or record
+    )
+    if relative:
+        monkeypatch.chdir(tmp_path)
+        argv = ["base", "--data-root", "data"]
+    else:
+        argv = [str(base), "--data-root", str(data)]
+    assert nightly.main(argv) == nightly.EXIT_PASS
+    assert called == [(argv[0], argv[2])]
+    assert json.loads(capsys.readouterr().out)["verdict"] == "pass"
+
+
+def test_main_without_the_option_gives_no_data_root(capsys, monkeypatch, tmp_path):
+    called = []
+    record = {"verdict": "fail", "signature": "s", "cause": "c", "firing": FIRING}
+    monkeypatch.setattr(
+        nightly, "fire", lambda base, data: called.append((base, data)) or record
+    )
+    assert nightly.main([str(tmp_path)]) == nightly.EXIT_FAIL
+    assert called == [(str(tmp_path), None)]

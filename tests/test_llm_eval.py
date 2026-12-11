@@ -44,6 +44,7 @@ from hilclaw import (
     targets,
     tools,
 )
+from hilclaw import source_commit as source_commit_module
 from hilclaw.clang_build import BuildResult
 from hilclaw.llm_eval import EXIT_STATUS, main
 from hilclaw.model_execute import BuildFailed
@@ -826,9 +827,9 @@ def test_no_repository_or_no_commit_gives_no_source_commit(tmp_path):
 
 def test_git_that_cannot_run_gives_no_source_commit(monkeypatch, tmp_path):
     def fails(*arguments, **options):
-        raise llm_eval.GitNotRunError("no git")
+        raise source_commit_module.GitNotRunError("no git")
 
-    monkeypatch.setattr(llm_eval, "_git", fails)
+    monkeypatch.setattr(source_commit_module, "_git", fails)
     assert llm_eval._source_commit(tmp_path) is None
 
 
@@ -836,7 +837,9 @@ def test_the_default_source_is_this_package(monkeypatch):
     seen = []
     monkeypatch.setattr(llm_eval, "_SOURCE", Path(llm_eval.__file__).parent)
     monkeypatch.setattr(
-        llm_eval, "_git", lambda directory, *a: seen.append(directory) or ended(1)(a)
+        source_commit_module,
+        "_git",
+        lambda directory, *a: seen.append(directory) or ended(1)(a),
     )
     assert llm_eval._source_commit() is None
     assert seen == [Path(llm_eval.__file__).parent] * 3

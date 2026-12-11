@@ -80,8 +80,9 @@ first failure:
    builder's. ``source_commit`` is the commit ``HEAD`` of the checkout that
    holds this package when ``git`` names one, tracks the package's
    ``__init__.py`` and reports no change and no untracked file under the
-   package's directory; otherwise the source is not exactly one commit and
-   the member is absent (ADR-0206 decision 6.4).
+   package's directory (:func:`hilclaw.source_commit.exact_commit`);
+   otherwise the source is not exactly one commit and the member is absent
+   (ADR-0206 decision 6.4).
 
 Only step 7 writes to the data plane (owner, HQ-0102 ③ (a) (가)): a line is
 left only by an evaluation whose check gave ``match`` or ``no_match`` and
@@ -156,6 +157,7 @@ from hilclaw import (
     model_graph_container,
     model_run_binding,
     run_id,
+    source_commit,
     spec_feedback,
     standin_copies,
     standin_image,
@@ -169,7 +171,6 @@ from hilclaw.model_check import _document_refusal as _check_refusal
 from hilclaw.model_execute import _checked_keep_out, _checked_parent
 from hilclaw.model_run_binding import _stated
 from hilclaw.new_run import _described, _parsed, _standard, _told
-from hilclaw.run_commit import GitNotRunError, _git
 
 PREFIX = "hilclaw-llm-eval-"
 """Name prefix of the directory that holds ``model_check``'s document during the check."""
@@ -442,20 +443,8 @@ def _same(first, second):
 
 def _source_commit(directory=None):
     directory = _SOURCE if directory is None else directory
-    try:
-        head = _git(directory, "rev-parse", "--verify", "-q", "HEAD^{commit}")
-        tracked = _git(directory, "ls-files", "--error-unmatch", "--", "__init__.py")
-        status = _git(
-            directory, "status", "--porcelain", "--untracked-files=normal", "--", "."
-        )
-    except GitNotRunError:
-        return None
-    if any(done.returncode for done in (head, tracked, status)):
-        return None
-    if status.stdout.strip():
-        return None
-    commit = head.stdout.decode("ascii", "replace").strip()
-    return commit if len(commit) == 40 else None
+    commit = source_commit.exact_commit(directory, "__init__.py")
+    return commit if commit is not None and len(commit) == 40 else None
 
 
 def _recorded(document, root, started_at, identity, told, runs, image):
