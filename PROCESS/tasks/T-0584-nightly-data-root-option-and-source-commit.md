@@ -2,7 +2,7 @@
 id: T-0584
 title: PLAN P3-19 — give the runtime entry `python -m hilclaw.nightly` a `--data-root <dir>` option for the owner's P2-9 pairs, and make the runs it starts state `source_commit` in `instance.json` (a §9 ADR answering OD-8 sub-question ⑳ for this writer); check P3-19
 phase: P3
-status: IN_PROGRESS
+status: DONE
 commitMode: code
 coversReq: ["PLAN P3-19", D32, HQ-0081, FR-18, S6, OD-8, "ADR-0022", "ADR-0074"]
 dependsOn: []
@@ -93,3 +93,13 @@ hq: []
 ## Follow-ups
 
 ## Result
+
+- Outcome: DONE. PR #397 squash-merged as `2db2bf43`; branch `claude/T-0584-nightly-data-root-and-source-commit` deleted.
+- Review: 1 round (dev-reviewer, Approve, 3 Nits fixed in `ec151002` without re-review per D20).
+- CI: run 48741285851 green on `ec151002`; `hilclaw/` coverage 99.59% lines / 99.89% functions. Local Windows suite: 40969 passed, 2388 skipped.
+- Language: Python (the changed modules are Python).
+- ADR-0210 answers OD-8 sub-question ⑳ for the nightly entry only (source_commit recorded only when the checkout is exactly one clean commit; otherwise the member is absent). Requirements OD-8 row, OpenDecisionProposals ⑳ and StandardScenarios "최근 재검사" updated.
+- Code: `hilclaw/nightly.py` gains `--data-root <dir>` (bad usage → status 20, nothing written; the routine never passes it); new `hilclaw/source_commit.py` (`exact_commit`) shared with `hilclaw/llm_eval.py` (behaviour unchanged); `PROCESS/NIGHTLY.md` §3·§9 updated.
+- D21 list-assertion edits (listed in the PR body): `test_main_refuses_bad_usage`, `test_main_tells_the_verdict`, the `world` fixture, two `test_llm_eval.py` patches.
+- Follow-ups: none. Note: the PLAN P2-9 sentence saying `hilclaw.nightly` cannot make pairs after 2026-11-30 is now less exact (for the integrator). Observation: a relative `<base>` gives children a relative data root (existing behaviour, out of scope).
+- Runtime acceptance items: none new (the owner can now use `--data-root` for RA-0059 pairs). HQ: none. No test run, no real `claude`; task directory removed.
