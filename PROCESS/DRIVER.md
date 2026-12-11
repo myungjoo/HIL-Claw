@@ -41,6 +41,7 @@ PROCESS/
   journal/YYYY-MM-DD.md    # iteration마다 ≤5줄
   proposals/D<n>-<slug>.md # 결정 요청(⚑)의 제안 본문(확정·반영 뒤에는 이력); §11에는 한 줄만
   RuntimeAcceptance.md     # 런타임 인수 항목 체크리스트 (D22, §8)
+  RuntimeAcceptanceNightly.md # 그 항목과 nightly 통과 기록의 대조 — 참고 자료 스냅샷 (D32 E5·E6, PLAN P3-21)
   NIGHTLY.md               # nightly end-to-end 루틴의 절차 (D17, PLAN P2-10)
 ```
 

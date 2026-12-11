@@ -73,3 +73,13 @@ The owner answered D32 E6 on 2026-12-12 ("(a) 직접 읽기"): the executor read
 ## Follow-ups
 
 ## Result
+
+- **Outcome**: DONE. Doc mode, one commit on `main` with the `Task: T-0586` trailer; review rounds: see its `Reviewed-by:` trailer.
+- **Files**: new [PROCESS/RuntimeAcceptanceNightly.md](../RuntimeAcceptanceNightly.md) (262 lines); one head line in `PROCESS/RuntimeAcceptance.md` (no item, no `상태` changed); one tree line in DRIVER §2.
+- **Order check at start** (main `c920c08f`): no open PR, no open `nightly-failure` issue, no `실패` item. One unresolved HQ, HQ-0108 (T-0585, P3-18); it does not touch these files, and its text says P3-21 goes on.
+- **Record folder**: found by the D32 ⑥ (나) criterion (`HILCLAW_NIGHTLY_BASE` unset; exactly one directory matched, checked against the firing ids of the owner-written `nightly-report:` lines of #373 and #393). 37 firing folders read, `20261029T072712Z` to `20261210T180422Z`, all with `result.json` (33 pass, 4 fail), plus the base's `routine.log`. Main evidence: the four latest passing firings on main `61562d0c`; coder-call durations over all 32 passing firings with coder logs (160 calls); `cases_read` from `20261126T180411Z`. Copies only in the task directory; git was run only on a copy; nothing written to `<base>` or the nightly clone; `nightly.lock` not taken; nothing built or run from the records; no read after the KST 03:00 firing began.
+- **Counts per class** (88 `미확인` items, block head): supported 1 (RA-0023), partly supported 32, undetermined 8, outside the nightly 47.
+- **Contradicting or failing records noted**: RA-0003/RA-0006 (`20261109T180358Z` self-check `session_failed`); RA-0013 (the 11-09 and 11-10 login readings, cause not recorded); RA-0055 (4) (`routine.log`: `gh` not found on 10-30 and 11-25, issue creation failed on 11-09).
+- **Runtime acceptance items**: none.
+- **Cleanup**: task directory removed with `rm -r`; no image made.
+- **Follow-up (not created)**: most "undetermined" sub-items rest on facts the nightly does not record: calls of the read-only registry tools, hook runs (RA-0030~RA-0032), the coder's model (`modelUsage`, RA-0022), coder exit statuses (RA-0014 (xiv)), container isolation (RA-0028, RA-0033), and the waiter build's streams (RA-0038). If the owner wants nightly passes to carry more of this, the turn sessions' stream or a tool-call log would have to be kept. That is a change to what the nightly records, out of this task's scope (owner's call).

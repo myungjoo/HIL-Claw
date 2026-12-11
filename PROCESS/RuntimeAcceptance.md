@@ -9,6 +9,7 @@
   - `실패 (YYYY-MM-DD, 관찰 한 줄)`
 - **실패**: `실패` 항목은 planner의 입력이다. planner는 그것을 고칠 일로 다루며, task로 만드는 순서는 PLAN과 DRIVER §6의 우선순위(D18)를 따른다. 고치는 task는 그 RA id와 `실패` 값(괄호 안 전체)을 Why에 적고(D18로 보류되면 보류 줄에도 적는다), planner는 같은 id·같은 값을 적은 task나 보류 줄이 이미 있으면 그 항목을 다시 다루지 않는다. 고친 것이 land되면 오너가 다시 확인해 `상태`를 바꾸며, 다시 실패하면 새 관찰을 적은 `실패`가 되어(같은 날이면 관찰 줄로 구별한다) planner가 다시 다룬다.
 - **ADR**: 런타임 인수 항목을 남기는 새 ADR은 그 항목을 이 파일로 넘긴다고 적는다. D22 전의 ADR에 있는 "DRIVER §8, reason `runtime-acceptance`"는 이 파일을 뜻하는 것으로 읽는다.
+- **참고 자료**: [RuntimeAcceptanceNightly.md](RuntimeAcceptanceNightly.md)는 `미확인` 항목마다 nightly 통과 기록이 무엇을 뒷받침하는지를 정리한 스냅샷이다(PLAN P3-21, DRIVER D32 E5·E6). 항목을 닫지 않고 `상태`를 바꾸지 않는다.
 - **이관**: D22 전에 HQ(사유 `runtime-acceptance`)로 기록된 미해결 항목은 아래 RA-0001부터 원문 그대로 옮겼고, 그 HQ는 `PROCESS/STATE.json`에서 이 파일의 id를 가리키며 닫혔다. 원문이 가리키는 "your check by hand"는 오너의 수동 확인이다.
 
 ## 항목
