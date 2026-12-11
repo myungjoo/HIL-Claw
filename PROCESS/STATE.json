@@ -1,13 +1,9 @@
 {
   "schema_version": 1,
   "phase": "P3",
-  "currentTask": "T-0585",
+  "currentTask": null,
   "nextTask": "T-0586",
-  "lock": {
-    "owner": "AKIHA:hil-claw-dev-driver-4310f5e6",
-    "acquiredAt": "2026-12-11T16:23:14Z",
-    "ttlMinutes": 180
-  },
+  "lock": null,
   "humanQuestions": [
     {
       "id": "HQ-0001",
@@ -1078,18 +1074,26 @@
       "issueComment": null,
       "resolvedAt": "2026-12-11T07:06:50Z",
       "decision": "(d) 그 밖 — 오너(채팅, 2026-12-11): \"권고안대로 반영\"(제안 PROCESS/proposals/goal-check-2026-12-07.md의 E1~E5를 모두 권고대로; #5 기록: https://github.com/myungjoo/HIL-Claw/issues/5#issuecomment-7612872108; DRIVER D32). 2nd MVP 논의 관문(P3-1~P3-14 체크와 P2-15 확인)은 그대로 두고, 제안의 B1~B3과 B4(E5가 (a)이므로)를 PLAN P3 끝의 새 항목으로 더한다 — 관문에는 넣지 않는다. B1~B3은 D31의 제동에 걸리지 않는다(E2 (a)); 제동은 풀리지 않았다. 통합자 독해(오너의 말이 아님): 새 항목의 번호는 P3-18~P3-21이다; (a)·(b)·(c)는 택해지지 않았다 — 보류 절은 HQ-0081 follow-up 두 줄만 P3-19로 옮기고 나머지 줄은 D27 ②대로 다시 판단하지 않으며, 2nd MVP 첫 묶음은 지금 PLAN에 더하지 않는다; nightly 머신의 기록이 드라이버 task에 닿는 방법(제안 E6)은 정해지지 않았고, 그 답 전에는 P3-18·P3-21을 건너뛰며 P3-19는 바로 할 수 있다."
+    },
+    {
+      "id": "HQ-0108",
+      "taskId": "T-0585",
+      "reason": "owner-decision",
+      "question": "(PLAN P3-18, DRIVER §6 D32 ①·D27 ⑤; 조사 결과 PROCESS/proposals/measurement-non-convergence-2026-12.md) **쟁점** — nightly board 타이밍의 미수렴(측정 160건 중 110건)은 두 가지였다([조사 결과](../proposals/measurement-non-convergence-2026-12.md)). **(나) 빨라진 커널**: 원인은 속도보다 **커널의 스레드**다. 조용한 밤에 스레드 커널은 42건 중 1건만 수렴했고 단일 스레드는 63건 중 47건이 수렴했으며, 1551 µs보다 빠른 측정은 모두 스레드 커널이다. 같은 커널을 이 PC에서 다시 재면(n_max 10으로 읽은 값) 1개 스레드는 30번 중 20~23번, 4개는 1~4번, 8개 이상은 0번 수렴했다. `n_max`를 30으로 늘려도 스레드 커널은 0/30이다(규칙이 보는 표본 CV가 14~18 %로 표본 수와 함께 줄지 않는다). 이 저장소 테스트 스위트를 함께 돌려도 수렴률은 그대로였다. **(가) 흔들린 밤**: 11 밤 가운데 9 밤은 측정 규칙이 아니라 기계 전체가 느렸다 — 같은 런타임 코드에서 매일 같은 baseline이 3.3~3.8 ms 대신 5~224 ms였고, 빌드·컨테이너 단계도 2~5배 걸렸다. 나머지 두 밤은 모양이 다르다(11-08은 baseline 3.6 ms에 CV 5.1 %로 문턱을 조금 넘었고, 11-12는 baseline이 110 ms로 고르게 느려 수렴했으며, 둘 다 단계 시간은 정상). 11 밤 모두 발화 앞뒤 1시간에 시간당 드라이버의 활동은 없었고, 무엇이 기계를 느리게 했는지는 기록에 없다. WSL의 몫과 sub-ms 간격 자체의 몫은 판단하지 못했다.\n\n**선택지 — (나) 스레드 커널** (하나 또는 조합)\n- (a) 스레드 커널을 잴 수 있게 측정 환경을 고정하는 조사·구현을 PLAN 항목으로 더한다 — 예: 타이밍 컨테이너가 쓸 CPU(같은 종류의 코어)를 정함. 바뀌는 것: stand-in 백엔드(새 ADR, 코드 모드). ADR-0007·ADR-0074와 오너의 값은 그대로. 커널에 스레드 수를 알려 주는 길(spec 멤버나 컨테이너 변수)까지 넣으면 데이터 plane의 틀 변경이라 오너의 승인이 따로 필요하고 ADR-0188·ADR-0144 결정 5가 바뀐다. 효과는 아직 재지 못했다(스레드 수만 줄이는 것은 부족했다). **권고**(CPU 고정부터).\n- (b) `cv_max`를 올린다(예: 10~15 %). `cv_max`는 ADR-0007의 상수다(instance 값은 `n_max`뿐 — 결정 8). 바뀌는 것: ADR-0007(값, 또는 instance 값으로 만드는 결정 8)과 하네스 상수 — 오너 결정과 코드 모드 task. 다시 잰 표본으로는 일부만 수렴(10 %: 0~7/30, 15 %: 8~17/30)하고 측정 사이 6~15 % 차이는 남는다.\n- (c) ADR-0007의 수렴 규칙을 바꾼다(예: 요약값의 불확실성으로 멈춤, 첫 간격을 warm-up으로 뺌). 바뀌는 것: ADR-0007 결정 4의 규칙(오너 결정)과 그에 따라 ADR-0074 결정 1이 세는 측정(P3-20이 묻는다).\n- (d) `n_max`를 늘린다. 바뀌는 것: 오너의 값(#5 B-4). 이번 측정으로는 효과가 없다 — 권고하지 않는다.\n- (e) 지금은 바꾸지 않는다. 스레드 커널은 S6에서 계속 빠진다(ADR-0074 결정 1).\n\n**선택지 — (가) 흔들린 밤** (하나 또는 조합)\n- (f) 오너가 흔들린 밤(조사 결과 §3.1 표의 11 밤, 특히 단계 시간까지 느렸던 9 밤) KST 03시 전후 이 PC의 상태를 확인한다. 바뀌는 것: 없음.\n- (g) nightly 발화 시각을 옮긴다. 바뀌는 것: NIGHTLY §1의 실행 시각(오너의 값). 시각에 묶인 원인이라는 증거는 없다.\n- (h) nightly 보고에 라운드 0 baseline의 median·수렴 여부를 적어 흔들린 밤을 보이게 한다. 바뀌는 것: nightly 진입점(코드 모드 task); 판정은 그대로.\n- (i) 바꾸지 않고, P2-9의 구성을 다시 정할 때 \"라운드 0이 조용한 범위로 수렴한 쌍만 센다\" 같은 조건을 함께 정한다. 바뀌는 것: 그때의 P2-9 구성 — HQ-0081 ①의 쌍 판정·교체 규칙에 조건이 더해진다(오너의 값). **권고**(필요하면 (f)와 함께).\n\n**답을 기다리는 것**: P2-9의 재계획(기한과 구성 — D32 E3 (a)), 그리고 (a)·(c)·(h)를 고르면 그 task. **기다리지 않는 것**: P3-20은 P3-18이 체크되면 바로 진행하고(이 HQ의 답을 기다리지 않음), P3-21도 그대로 진행한다. ADR-0007·ADR-0074·오너의 값·nightly 구성은 답이 오기 전에는 바꾸지 않는다.",
+      "askedAt": "2026-12-11T16:52:16Z",
+      "issueComment": null
     }
   ],
   "counters": {
-    "iterations": 615,
-    "tasksDone": 577,
+    "iterations": 616,
+    "tasksDone": 578,
     "tasksBlocked": 39,
-    "reviewRoundsTotal": 1828
+    "reviewRoundsTotal": 1830
   },
   "lastIteration": {
-    "at": "2026-12-11T08:21:24Z",
-    "owner": "AKIHA:hil-claw-dev-driver-ce5ac945",
-    "taskId": "T-0584",
+    "at": "2026-12-11T16:52:16Z",
+    "owner": "AKIHA:hil-claw-dev-driver-4310f5e6",
+    "taskId": "T-0585",
     "outcome": "DONE"
   },
   "notes": "Driver state (PROCESS/DRIVER.md §2 field table). Distinct from the runtime STATE.json in the data plane. D1-D12 answered (2026-10-05); .claude/settings.json committed (D11). Prerequisite commit (CLAUDE.md A-13 rule text + test rules, dev-item-address / dev-code-review skill edits) landed 2026-10-06; the driver may operate."

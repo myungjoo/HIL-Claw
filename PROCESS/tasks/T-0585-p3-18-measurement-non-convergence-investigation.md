@@ -2,7 +2,7 @@
 id: T-0585
 title: PLAN P3-18 — find out why board timings of the nightly runs end `not_converged` (whole-night noise vs. faster kernels) from the nightly records read-only and from re-measuring recorded kernels in the runtime's stand-in container; write the findings and the owner's question
 phase: P3
-status: IN_PROGRESS
+status: DONE
 commitMode: doc
 coversReq: ["PLAN P3-18", D32, OD-13, S6, "ADR-0007"]
 dependsOn: []
